@@ -56,3 +56,32 @@ bằng các lệnh đã thực sự chạy được. Không ghi “npm run dev h
 
 ## Kiểm tra bộ thiết kế
 Chạy `node scripts/validate-design.mjs` để kiểm tra cấu trúc tham chiếu API và link tài liệu. Đây không phải test ứng dụng hoặc kiểm thử SQL/cloud.
+
+
+## Lệnh chạy đã kiểm chứng (sau QS-01)
+
+1. **Cài đặt dependencies & sinh types từ OpenAPI:**
+   ```bash
+   npm ci
+   npm run contracts:generate
+   ```
+2. **Chạy kiểm tra tĩnh, build và unit tests:**
+   ```bash
+   npm run validate:design
+   npm run contracts:check
+   npm run lint
+   npm run typecheck
+   npm run build
+   npm test
+   ```
+3. **Chạy môi trường Docker local (5 services):**
+   ```bash
+   cp .env.example .env.local
+   # Điền các giá trị placeholder trong .env.local (Windows có thể đổi WEB_PORT=15173 nếu cổng 5173 bị Hyper-V giữ)
+   docker compose --env-file .env.local -f infra/local/docker-compose.yml up -d --build
+   docker compose --env-file .env.local -f infra/local/docker-compose.yml ps
+   ```
+4. **Dừng môi trường hằng ngày (KHÔNG dùng `down -v` để tránh xóa dữ liệu volume):**
+   ```bash
+   docker compose --env-file .env.local -f infra/local/docker-compose.yml down
+   ```
