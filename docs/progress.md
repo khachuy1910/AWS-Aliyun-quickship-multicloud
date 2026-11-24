@@ -4,10 +4,10 @@ Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng d�
 
 | Ticket | Trạng thái | Owner | PR/commit | Bằng chứng/blocker |
 | QS-01 | TODO | Theo backlog | — | Chưa bắt đầu |
-| QS-02 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-02 | IN_PROGRESS | P3 | local | Đã tạo baseline migration, runner checksum, seed dev, envelope/errors, JWT auth/ownership, user management, canonical JSON, idempotency helper. Chờ P6 runtime/Docker để test live DB |
 | QS-03 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-04 | TODO | Theo backlog | — | Chưa bắt đầu |
-| QS-05 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-05 | IN_PROGRESS | P3 | local | Đã tạo modules orders (quote, create, list, detail, cancel), public tracking projection, document worker polling & mock fallback |
 | QS-06 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-07 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-08 | TODO | Theo backlog | — | Chưa bắt đầu |
