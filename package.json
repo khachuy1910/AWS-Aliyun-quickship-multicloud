@@ -1,0 +1,36 @@
+{
+  "name": "quickship",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0 <23.0.0",
+    "npm": ">=10.0.0 <11.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tests/*"
+  ],
+  "scripts": {
+    "contracts:generate": "openapi-typescript contracts/openapi.json -o packages/contracts/src/openapi.generated.ts",
+    "contracts:check": "node scripts/check-contracts-sync.mjs",
+    "dev": "concurrently -n api,doc,web \"npm -w @quickship/api run dev\" \"npm -w @quickship/document-service run dev\" \"npm -w @quickship/web run dev\"",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "db:migrate": "node -e \"console.error('Pending QS-02 (P3): migration runner chưa được cài đặt.'); process.exit(1)\"",
+    "db:seed": "node -e \"console.error('Pending QS-02 (P3): seed script chưa được cài đặt.'); process.exit(1)\"",
+    "test:e2e": "npm -w @quickship/e2e run test",
+    "validate:design": "node scripts/validate-design.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "concurrently": "10.0.7",
+    "eslint": "10.15.0",
+    "openapi-typescript": "7.13.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.1"
+  }
+}
