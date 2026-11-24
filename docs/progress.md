@@ -5,11 +5,11 @@ Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng d�
 | Ticket | Trạng thái | Owner | PR/commit | Bằng chứng/blocker |
 | QS-01 | IN_REVIEW | P6 (An) | feat/p6-qs01-bootstrap | Đã pass lint/typecheck/build/test (6/6) và Docker Compose local 5 container; chờ P5 + P3 review |
 | QS-02 | TODO | Theo backlog | — | Chưa bắt đầu |
-| QS-03 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-03 | IN_REVIEW | P1 (NKH) | P1-NKH | Login, role routes và thành phần dùng chung; xem docs/evidence/P1.md |
 | QS-04 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-05 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-06 | TODO | Theo backlog | — | Chưa bắt đầu |
-| QS-07 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-07 | IN_REVIEW | P1 (NKH) | P1-NKH | UI người gửi/tra cứu đã nối hợp đồng API; chờ QS-02/05/09 và kiểm thử thật với P3/P5 |
 | QS-08 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-09 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-10 | TODO | Theo backlog | — | Chưa bắt đầu |
