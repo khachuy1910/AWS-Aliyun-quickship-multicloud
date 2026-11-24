@@ -12,10 +12,10 @@ const pattern = /^[A-Za-z0-9_-]{22}$/;
 export function Tracking({ code = "" }: { code?: string }) {
   const [input, set] = useState(code);
   return (
-    <>
+    <div className="tracking-page">
       <h1>Tra cứu vận đơn</h1>
       <section>
-        <form
+        <form className="lookup-form"
           onSubmit={(e) => {
             e.preventDefault();
             navigate("/track/" + input.trim());
@@ -38,7 +38,7 @@ export function Tracking({ code = "" }: { code?: string }) {
         ) : (
           <Notice message="Mã vận đơn cần đủ 22 ký tự." />
         ))}
-    </>
+    </div>
   );
 }
 function Result({ code }: { code: string }) {
@@ -48,8 +48,7 @@ function Result({ code }: { code: string }) {
       {r.error && <Notice message={r.error} retry={r.refresh} />}
       {r.value ? (
         <>
-          <Badge status={r.value.data.status} />
-          <h2>Lịch sử vận chuyển</h2>
+          <div className="section-head"><h2>Lịch sử vận chuyển</h2><Badge status={r.value.data.status} /></div>
           <Timeline events={r.value.data.events} />
         </>
       ) : (

@@ -29,7 +29,7 @@ export function Orders() {
           + Tạo đơn hàng
         </Link>
       </div>
-      <section>
+      <section className="order-register">
         <label>
           Trạng thái
           <select

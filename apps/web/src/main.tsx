@@ -89,8 +89,11 @@ function App() {
           <Link href={homePath} className="brand">
             Quick<span>Ship</span>
           </Link>
-          <nav>
-            <Link href="/track">Tra cứu</Link>
+          <nav aria-label="Điều hướng chính">
+            {role === "SENDER" && (
+              <Link href="/sender" aria-current={path.startsWith("/sender") ? "location" : undefined}>Đơn của tôi</Link>
+            )}
+            <Link href="/track" aria-current={isTracking ? "location" : undefined}>Tra cứu</Link>
             {session ? (
               <button onClick={() => logout()}>Đăng xuất</button>
             ) : (
@@ -101,11 +104,8 @@ function App() {
       </header>
       <main key={session?.user.id || "guest"}>
         {import.meta.env.DEV && import.meta.env.MODE === "mock" && (
-          <aside className="notice">
-            Dữ liệu mô phỏng ·{" "}
-            {session
-              ? "Môi trường thử giao diện"
-              : "sender@demo.test / quickship-demo"}
+          <aside className="mock-note">
+            Dữ liệu mô phỏng{!session && !isTracking && " · sender@demo.test / quickship-demo"}
           </aside>
         )}
         {screen}
