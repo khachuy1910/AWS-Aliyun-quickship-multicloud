@@ -3,7 +3,7 @@ Ngày khởi tạo kế hoạch: 15/11/2026. Chỉ bộ tài liệu thiết kế
 Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng dụng pass.
 
 | Ticket | Trạng thái | Owner | PR/commit | Bằng chứng/blocker |
-| QS-01 | IN_REVIEW | P6 (An) | feat/p6-qs01-bootstrap | Đã pass lint/typecheck/build/test (6/6) và Docker Compose local 5 container; chờ P5 + P3 review |
+| QS-01 | DONE | P6 (An) | feat/p6-qs01-bootstrap -> intergration | Đã xanh CI, pass local 5 container và merge vào nhánh intergration |
 | QS-02 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-03 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-04 | TODO | Theo backlog | — | Chưa bắt đầu |
