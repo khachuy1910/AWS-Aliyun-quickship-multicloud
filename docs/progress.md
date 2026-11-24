@@ -8,7 +8,7 @@ Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng d�
 | QS-03 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-04 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-05 | TODO | Theo backlog | — | Chưa bắt đầu |
-| QS-06 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-06 | IN_PROGRESS | P6 (An) + P5 | feat/p6-qs06-aws-infra | Đã dựng cấu hình infra/aws/ và kiểm tra khô build image local; chưa tạo EC2 (chờ duyệt chi phí + QS-04/QS-05) |
 | QS-07 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-08 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-09 | TODO | Theo backlog | — | Chưa bắt đầu |

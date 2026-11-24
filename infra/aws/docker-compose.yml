@@ -1,0 +1,107 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  mysql:
+    image: mysql:8.4.3
+    command: ["--default-time-zone=+00:00"]
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - ${AWS_ENV_FILE:-.env.prod}
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-quickship}
+      MYSQL_USER: ${DB_USER:-quickship}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD required}
+    volumes:
+      - quickship_aws_mysql_data:/var/lib/mysql
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  api:
+    image: quickship-api:${IMAGE_TAG:?IMAGE_TAG required}
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - ${AWS_ENV_FILE:-.env.prod}
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      FILE_STORAGE: oss
+    expose:
+      - "3000"
+    networks:
+      - internal
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    image: quickship-api:${IMAGE_TAG:?IMAGE_TAG required}
+    command: ["node", "apps/api/dist/worker.js"]
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - ${AWS_ENV_FILE:-.env.prod}
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_PORT: 3306
+      FILE_STORAGE: oss
+    networks:
+      - internal
+    depends_on:
+      mysql:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  nginx:
+    image: quickship-nginx:${IMAGE_TAG:?IMAGE_TAG required}
+    build:
+      context: ../..
+      dockerfile: infra/aws/Dockerfile.nginx
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${TLS_CERT_DIR:-/etc/quickship/certs}:/etc/nginx/certs:ro
+      - ${CERTBOT_WEBROOT:-/var/www/certbot}:/var/www/certbot:ro
+    networks:
+      - internal
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --no-check-certificate https://127.0.0.1/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  quickship_aws_mysql_data:
