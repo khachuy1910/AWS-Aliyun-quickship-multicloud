@@ -3,7 +3,6 @@ Ngày khởi tạo kế hoạch: 15/11/2026. Chỉ bộ tài liệu thiết kế
 Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng dụng pass.
 
 | Ticket | Trạng thái | Owner | PR/commit | Bằng chứng/blocker |
-|---|---|---|---|---|
 | QS-01 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-02 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-03 | TODO | Theo backlog | — | Chưa bắt đầu |
