@@ -1,6 +1,12 @@
 import express, { type Express } from "express";
 import cors from "cors";
 import { randomUUID } from "node:crypto";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { usersRouter } from "./modules/users/users.routes.js";
+import { ordersRouter } from "./modules/orders/orders.routes.js";
+import { trackingRouter } from "./modules/tracking/tracking.routes.js";
+import { errorHandlerMiddleware } from "./middleware/error-handler.js";
+import { pool } from "./database/pool.js";
 
 export interface ApiAppOptions {
   checkDbReady: () => Promise<boolean>;
@@ -12,13 +18,14 @@ export function createApiApp({ checkDbReady, corsOrigin }: ApiAppOptions): Expre
   app.use(express.json({ limit: "1mb" }));
 
   if (corsOrigin) {
-    app.use(cors({ origin: corsOrigin }));
+    app.use(cors({ origin: corsOrigin, credentials: true, exposedHeaders: ["X-Request-Id", "Idempotent-Replay"] }));
   }
 
   app.use((req, res, next) => {
     const incomingId = req.header("x-request-id");
     const requestId = incomingId && incomingId.length <= 128 ? incomingId : randomUUID();
     res.locals.requestId = requestId;
+    req.requestId = requestId;
     res.setHeader("X-Request-Id", requestId);
 
     const start = Date.now();
@@ -70,6 +77,11 @@ export function createApiApp({ checkDbReady, corsOrigin }: ApiAppOptions): Expre
   });
 
   // Route 404 chuẩn envelope
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/users", usersRouter);
+  app.use("/api/v1/orders", ordersRouter);
+  app.use("/api/v1/tracking", trackingRouter);
+  app.use(errorHandlerMiddleware);
   app.use((_req, res) => {
     res.status(404).json({
       error: {
@@ -82,3 +94,8 @@ export function createApiApp({ checkDbReady, corsOrigin }: ApiAppOptions): Expre
 
   return app;
 }
+
+export const app = createApiApp({
+  corsOrigin: process.env.CORS_ORIGIN,
+  checkDbReady: async () => { await pool.query("SELECT 1"); return true; }
+});
