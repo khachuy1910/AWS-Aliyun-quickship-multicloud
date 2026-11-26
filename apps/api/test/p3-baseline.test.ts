@@ -11,7 +11,7 @@
 
 import assert from 'node:assert';
 import crypto from 'node:crypto';
-import { test, describe } from 'node:test';
+import { test, describe } from 'vitest';
 import { canonicalJsonStringify } from '../src/common/canonical-json.js';
 import { AppError, ErrorCodes } from '../src/common/errors.js';
 import { CreateOrderRequestSchema } from '../src/modules/orders/orders.schema.js';

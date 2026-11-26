@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import type { AnyZodObject } from 'zod';
+import type { AnyZodObject } from 'zod/v3';
 
 export function validateBody(schema: AnyZodObject) {
   return async (req: Request, _res: Response, next: NextFunction) => {

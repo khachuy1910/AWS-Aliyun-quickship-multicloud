@@ -41,7 +41,7 @@ router.get(
 );
 
 // 4. Get order detail
-router.get(
+router.get<{ orderId: string }>(
   '/:orderId',
   requireAuth,
   requireRole('SENDER', 'DRIVER', 'DISPATCHER', 'ADMIN'),
@@ -50,7 +50,7 @@ router.get(
 );
 
 // 5. Get internal order timeline
-router.get(
+router.get<{ orderId: string }>(
   '/:orderId/timeline',
   requireAuth,
   requireRole('SENDER', 'DRIVER', 'DISPATCHER', 'ADMIN'),
@@ -59,7 +59,7 @@ router.get(
 );
 
 // 6. Cancel order (SENDER, DISPATCHER, ADMIN)
-router.post(
+router.post<{ orderId: string }>(
   '/:orderId/cancel',
   requireAuth,
   requireRole('SENDER', 'DISPATCHER', 'ADMIN'),
@@ -68,7 +68,7 @@ router.post(
 );
 
 // 7. Document Job status & Retry
-router.get(
+router.get<{ orderId: string }>(
   '/:orderId/document',
   requireAuth,
   requireRole('SENDER', 'DRIVER', 'DISPATCHER', 'ADMIN'),
@@ -76,7 +76,7 @@ router.get(
   (req, res, next) => ordersController.getDocumentJob(req, res, next)
 );
 
-router.post(
+router.post<{ orderId: string }>(
   '/:orderId/document/retry',
   requireAuth,
   requireRole('SENDER', 'DISPATCHER', 'ADMIN'),

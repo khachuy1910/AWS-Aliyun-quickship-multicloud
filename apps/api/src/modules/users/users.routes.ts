@@ -15,7 +15,7 @@ router.post(
   (req, res, next) => usersController.createUser(req, res, next)
 );
 
-router.patch(
+router.patch<{ userId: string }>(
   '/:userId/active',
   validateParams(UserIdParamSchema),
   validateBody(SetUserActiveRequestSchema),

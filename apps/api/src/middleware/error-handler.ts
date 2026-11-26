@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { ZodError } from 'zod';
+import { ZodError } from 'zod/v3';
 import { AppError, ErrorCodes } from '../common/errors.js';
 import { sendError } from '../common/envelope.js';
 

@@ -13,7 +13,7 @@ export class UsersController {
     }
   }
 
-  async setUserActive(req: Request, res: Response, next: NextFunction) {
+  async setUserActive(req: Request<{ userId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) {
         throw AppError.unauthenticated();

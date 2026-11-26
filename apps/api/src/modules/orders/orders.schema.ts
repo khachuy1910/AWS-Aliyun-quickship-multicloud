@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 
 export const QuoteRequestSchema = z.object({
   weightGram: z.number().int().min(1, 'Khối lượng tối thiểu 1 gram').max(30000, 'Khối lượng tối đa 30,000 gram'),

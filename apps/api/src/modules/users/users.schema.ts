@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 
 export const CreateUserRequestSchema = z.object({
   email: z.string().email('Email không đúng định dạng'),

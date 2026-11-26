@@ -34,7 +34,7 @@ export class OrdersController {
     }
   }
 
-  async getOrder(req: Request, res: Response, next: NextFunction) {
+  async getOrder(req: Request<{ orderId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
       const order = await ordersService.getOrder(req.params.orderId, req.user);
@@ -44,7 +44,7 @@ export class OrdersController {
     }
   }
 
-  async cancelOrder(req: Request, res: Response, next: NextFunction) {
+  async cancelOrder(req: Request<{ orderId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
       const cancelledOrder = await ordersService.cancelOrder(req.params.orderId, req.user);
@@ -54,7 +54,7 @@ export class OrdersController {
     }
   }
 
-  async getOrderTimeline(req: Request, res: Response, next: NextFunction) {
+  async getOrderTimeline(req: Request<{ orderId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
       const timeline = await ordersService.getOrderTimeline(req.params.orderId, req.user);
@@ -64,7 +64,7 @@ export class OrdersController {
     }
   }
 
-  async getDocumentJob(req: Request, res: Response, next: NextFunction) {
+  async getDocumentJob(req: Request<{ orderId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
       const job = await ordersService.getDocumentJob(req.params.orderId, req.user);
@@ -74,7 +74,7 @@ export class OrdersController {
     }
   }
 
-  async retryDocument(req: Request, res: Response, next: NextFunction) {
+  async retryDocument(req: Request<{ orderId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
       const retriedJob = await ordersService.retryDocument(req.params.orderId, req.user);
