@@ -10,7 +10,7 @@ Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng d�
 | QS-05 | IN_PROGRESS | P3 | local | Đã tạo modules orders (quote, create, list, detail, cancel), public tracking projection, document worker polling & mock fallback |
 | QS-06 | IN_PROGRESS | P6 (An) + P5 | feat/p6-qs06-aws-infra | Đã dựng cấu hình infra/aws/ và kiểm tra khô build image local; chưa tạo EC2 (chờ duyệt chi phí + QS-04/QS-05) |
 | QS-07 | TODO | Theo backlog | — | Chưa bắt đầu |
-| QS-08 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-08 | IN_PROGRESS | P4 | feat/p4-qs08-delivery | Xong state machine, schema, service/SQL và integration test MySQL (xem docs/evidence/P4.md). Chờ P3 (QS-02/05) cho route, idempotency, transaction; chờ chốt event_type |
 | QS-09 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-10 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-11 | TODO | Theo backlog | — | Chưa bắt đầu |
