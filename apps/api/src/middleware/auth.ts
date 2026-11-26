@@ -22,11 +22,9 @@ export interface JwtPayload {
   exp?: number;
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      user?: AuthUser;
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: AuthUser;
   }
 }
 
@@ -46,7 +44,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   let decoded: JwtPayload;
   try {
     decoded = jwt.verify(token, config.jwt.secret, { algorithms: ['HS256'] }) as JwtPayload;
-  } catch (_err) {
+  } catch {
     return next(AppError.unauthenticated('Token không hợp lệ hoặc đã hết hạn.'));
   }
 

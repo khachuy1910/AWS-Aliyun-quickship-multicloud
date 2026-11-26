@@ -8,8 +8,6 @@
  * - Seed is idempotent (inserts with INSERT IGNORE or ON DUPLICATE KEY UPDATE)
  */
 
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // Deterministic IDs for fixtures
 export const SEED_USERS = {

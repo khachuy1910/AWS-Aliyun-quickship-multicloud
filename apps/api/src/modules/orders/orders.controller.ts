@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { ListOrdersQuerySchema } from './orders.schema.js';
 import { ordersService } from './orders.service.js';
 import { sendSuccess, sendList } from '../../common/envelope.js';
 import { AppError } from '../../common/errors.js';
@@ -26,7 +27,7 @@ export class OrdersController {
   async listOrders(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
-      const query = req.query as any;
+      const query = ListOrdersQuerySchema.parse(req.query);
       const { orders, total } = await ordersService.listOrders(query, req.user);
       return sendList(res, orders, { page: query.page, pageSize: query.pageSize, total }, 200);
     } catch (error) {

@@ -67,7 +67,7 @@ export function idempotencyMiddleware() {
 
       // 4. Intercept res.json to capture response on successful 2xx mutation
       const originalJson = res.json.bind(res);
-      res.json = (body: any) => {
+      res.json = (body: unknown) => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           const bodyJson = JSON.stringify(body);
           pool.query(

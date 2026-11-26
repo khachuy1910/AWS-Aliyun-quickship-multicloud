@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { pool } from '../../database/pool.js';
-import type { RowDataPacket } from 'mysql2/promise';
+import { z } from 'zod/v3';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 
 export interface DocumentClient {
-  render(jobId: string, payloadHash: string, snapshot: any): Promise<{ objectKey: string; sha256: string }>;
+  render(jobId: string, payloadHash: string, snapshot: unknown): Promise<{ objectKey: string; sha256: string }>;
 }
 
 /**
@@ -17,7 +18,7 @@ export class DefaultDocumentClient implements DocumentClient {
     this.serviceUrl = process.env.DOCUMENT_SERVICE_URL || 'http://localhost:4000/internal/v1/documents';
   }
 
-  async render(jobId: string, payloadHash: string, snapshot: any): Promise<{ objectKey: string; sha256: string }> {
+  async render(jobId: string, payloadHash: string, snapshot: unknown): Promise<{ objectKey: string; sha256: string }> {
     try {
       const response = await fetch(this.serviceUrl, {
         method: 'POST',
@@ -34,17 +35,17 @@ export class DefaultDocumentClient implements DocumentClient {
       });
 
       if (response.ok) {
-        const json = await response.json() as any;
+        const json = z.object({ data: z.object({ objectKey: z.string(), sha256: z.string() }) }).parse(await response.json());
         return {
           objectKey: json.data.objectKey,
           sha256: json.data.sha256,
         };
       }
       throw new Error(`Document service returned HTTP ${response.status}`);
-    } catch (err: any) {
+    } catch (err) {
       // In development or when Aliyun/P5 is unavailable, gracefully mock so createOrder is never blocked!
       if (process.env.NODE_ENV !== 'production' || !process.env.DOCUMENT_SERVICE_URL) {
-        console.warn(`[DocumentWorker] [MOCK_FALLBACK] P5 Document Service offline (${err.message}). Using mock document.`);
+        console.warn(`[DocumentWorker] [MOCK_FALLBACK] P5 Document Service offline (${err instanceof Error ? err.message : String(err)}). Using mock document.`);
         return {
           objectKey: `mock/documents/${jobId}.pdf`,
           sha256: crypto.createHash('sha256').update(`mock-pdf-content-${jobId}`).digest('hex'),
@@ -76,8 +77,8 @@ export class DocumentWorker {
     this.intervalId = setInterval(async () => {
       try {
         await this.pollJobs();
-      } catch (err: any) {
-        console.error('[DocumentWorker] Polling error:', err.message);
+      } catch (err) {
+        console.error('[DocumentWorker] Polling error:', err instanceof Error ? err.message : String(err));
       }
     }, pollIntervalMs);
   }
@@ -110,7 +111,7 @@ export class DocumentWorker {
         const nextAttempts = job.attempts + 1;
 
         // 2. Claim job
-        const [claimResult]: any = await connection.query(
+        const [claimResult] = await connection.query<ResultSetHeader>(
           `UPDATE document_jobs
            SET status = 'PROCESSING',
                lease_token = ?,
@@ -151,8 +152,8 @@ export class DocumentWorker {
           );
 
           console.log(`[DocumentWorker] Job ${job.id} READY. Object key: ${result.objectKey}`);
-        } catch (renderError: any) {
-          console.error(`[DocumentWorker] Job ${job.id} failed:`, renderError.message);
+        } catch (renderError) {
+          console.error(`[DocumentWorker] Job ${job.id} failed:`, renderError instanceof Error ? renderError.message : String(renderError));
           const isFinalFailure = nextAttempts >= 3;
           const status = isFinalFailure ? 'FAILED' : 'PENDING';
 
@@ -165,7 +166,7 @@ export class DocumentWorker {
                  next_attempt_at = DATE_ADD(NOW(3), INTERVAL 1 MINUTE),
                  updated_at = NOW(3)
              WHERE id = ?;`,
-            [status, renderError.code || 'RENDER_FAILED', job.id]
+            [status, renderError instanceof Error && 'code' in renderError && typeof renderError.code === 'string' ? renderError.code : 'RENDER_FAILED', job.id]
           );
         }
       }

@@ -3,10 +3,9 @@ import { ordersController } from './orders.controller.js';
 import {
   QuoteRequestSchema,
   CreateOrderRequestSchema,
-  ListOrdersQuerySchema,
   OrderIdParamSchema,
 } from './orders.schema.js';
-import { validateBody, validateQuery, validateParams } from '../../middleware/validate.js';
+import { validateBody, validateParams } from '../../middleware/validate.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { idempotencyMiddleware } from '../../common/idempotency.js';
 
@@ -36,7 +35,6 @@ router.get(
   '/',
   requireAuth,
   requireRole('SENDER', 'DRIVER', 'DISPATCHER', 'ADMIN'),
-  validateQuery(ListOrdersQuerySchema),
   (req, res, next) => ordersController.listOrders(req, res, next)
 );
 

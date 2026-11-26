@@ -182,7 +182,7 @@ export class OrdersService {
     const offset = (page - 1) * pageSize;
 
     const conditions: string[] = [];
-    const params: any[] = [];
+    const params: string[] = [];
 
     // Role-based scope (docs/05-api-integration.md line 13 & docs/04-data.md line 18)
     if (user.role === 'SENDER') {
