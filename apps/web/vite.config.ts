@@ -1,13 +1,20 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { senderFixture } from "./dev/sender-fixture";
+import { opsFixture } from "./dev/ops-fixture";
 
 const apiProxyTarget = process.env.API_PROXY_TARGET || "http://localhost:3000";
 
 export default defineConfig(({ command, mode }) => ({
   plugins: [
     react(),
-    ...(command === "serve" && mode === "mock" ? [senderFixture()] : []),
+    ...(command === "serve" && mode === "mock"
+      ? [
+          process.env.MOCK_FIXTURE === "sender"
+            ? senderFixture()
+            : opsFixture(),
+        ]
+      : []),
   ],
   server: {
     host: mode === "mock" ? "127.0.0.1" : "0.0.0.0",

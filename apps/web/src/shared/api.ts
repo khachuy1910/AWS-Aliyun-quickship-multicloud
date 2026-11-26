@@ -69,6 +69,45 @@ export const errorText = (e: unknown) =>
       : e instanceof Error
         ? e.message
         : "Yêu cầu chưa thành công.";
+export async function uploadProof(
+  orderId: string,
+  file: File,
+  signal?: AbortSignal,
+): Promise<Envelope<S["Proof"]>> {
+  const token = bearer;
+  const headers = new Headers();
+  if (token) headers.set("Authorization", "Bearer " + token);
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(
+    base + "/orders/" + encodeURIComponent(orderId) + "/proofs",
+    {
+      method: "POST",
+      headers,
+      body: form,
+      signal,
+      cache: "no-store",
+    },
+  );
+  const json = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (
+      token &&
+      token === bearer &&
+      (response.status === 401 || json?.error?.code === "ACCOUNT_DISABLED")
+    )
+      window.dispatchEvent(new Event("quickship:expired"));
+    throw new ApiError(
+      response.status,
+      json?.error?.code || "",
+      json?.error?.message ||
+        "Không thể tải ảnh bằng chứng (" + response.status + ").",
+    );
+  }
+  if (!json || !("data" in json))
+    throw new Error("API trả về dữ liệu không đúng định dạng.");
+  return json;
+}
 export async function proofImage(id: string, signal: AbortSignal) {
   const token = bearer;
   const response = await fetch(

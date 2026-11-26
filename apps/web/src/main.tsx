@@ -5,6 +5,15 @@ import { Tracking } from "./features/tracking/Tracking";
 import { Orders } from "./features/sender/Orders";
 import { Detail } from "./features/sender/Detail";
 import { CreateOrder } from "./features/sender/CreateOrder";
+import { DriverTasks } from "./features/driver/DriverTasks";
+import { DriverAvailabilityToggle } from "./features/driver/DriverAvailability";
+import { DriverOrderDetail } from "./features/driver/DriverOrderDetail";
+import { DispatchDashboard } from "./features/dispatch/DispatchDashboard";
+import { DispatchOrderDetail } from "./features/dispatch/DispatchOrderDetail";
+import {
+  DispatchHandoversPage,
+  DriverHandoversPage,
+} from "./features/handovers/Handovers";
 import { setToken, type S } from "./shared/api";
 import { Link, navigate, usePath } from "./shared/ui";
 import "./style.css";
@@ -18,12 +27,14 @@ const home = {
 function App() {
   const path = usePath(),
     [session, setSession] = useState<S["Session"] | null>(null),
-    [expired, setExpired] = useState(false);
+    [expired, setExpired] = useState(false),
+    [driverReady, setDriverReady] = useState(true);
   const role = session?.user.role,
     homePath = role ? home[role] : "/login";
   function logout(expired = false) {
     setToken("");
     setSession(null);
+    setDriverReady(true);
     setExpired(expired);
     navigate("/login", true);
   }
@@ -49,6 +60,7 @@ function App() {
   function login(s: S["Session"]) {
     setToken(s.accessToken);
     setSession(s);
+    setDriverReady(true);
     setExpired(false);
     navigate(home[s.user.role], true);
   }
@@ -68,13 +80,33 @@ function App() {
     screen = <CreateOrder />;
   else if (role === "SENDER" && /^\/sender\/orders\/[^/]+$/.test(path))
     screen = <Detail key={path} id={path.split("/")[3]} />;
-  else if (path === homePath)
+  else if (role === "DRIVER" && path === "/driver")
+    screen = <DriverTasks userId={session.user.id} ready={driverReady} />;
+  else if (role === "DRIVER" && path === "/driver/handovers")
+    screen = <DriverHandoversPage userId={session.user.id} />;
+  else if (role === "DRIVER" && /^\/driver\/orders\/[^/]+$/.test(path))
     screen = (
-      <>
-        <h1>{role === "DRIVER" ? "Nhiệm vụ tài xế" : "Điều phối giao hàng"}</h1>
-        <p>Màn hình vận hành đang được phát triển.</p>
-      </>
+      <DriverOrderDetail
+        key={path}
+        id={path.split("/")[3]}
+        userId={session.user.id}
+      />
     );
+  else if (
+    (role === "DISPATCHER" || role === "ADMIN") &&
+    path === "/dispatch"
+  )
+    screen = <DispatchDashboard />;
+  else if (
+    (role === "DISPATCHER" || role === "ADMIN") &&
+    path === "/dispatch/handovers"
+  )
+    screen = <DispatchHandoversPage />;
+  else if (
+    (role === "DISPATCHER" || role === "ADMIN") &&
+    /^\/dispatch\/orders\/[^/]+$/.test(path)
+  )
+    screen = <DispatchOrderDetail key={path} id={path.split("/")[3]} />;
   else
     screen = (
       <>
@@ -93,7 +125,19 @@ function App() {
             {role === "SENDER" && (
               <Link href="/sender" aria-current={path.startsWith("/sender") ? "location" : undefined}>Đơn của tôi</Link>
             )}
+            {role === "DRIVER" && (
+              <Link href="/driver" aria-current={path.startsWith("/driver") ? "location" : undefined}>Nhiệm vụ</Link>
+            )}
+            {(role === "DISPATCHER" || role === "ADMIN") && (
+              <Link href="/dispatch" aria-current={path.startsWith("/dispatch") ? "location" : undefined}>Điều phối</Link>
+            )}
             <Link href="/track" aria-current={isTracking ? "location" : undefined}>Tra cứu</Link>
+            {role === "DRIVER" && (
+              <DriverAvailabilityToggle
+                ready={driverReady}
+                onToggle={() => setDriverReady((r) => !r)}
+              />
+            )}
             {session ? (
               <button onClick={() => logout()}>Đăng xuất</button>
             ) : (
@@ -105,7 +149,10 @@ function App() {
       <main key={session?.user.id || "guest"}>
         {import.meta.env.DEV && import.meta.env.MODE === "mock" && (
           <aside className="mock-note">
-            Dữ liệu mô phỏng{!session && !isTracking && " · sender@demo.test / quickship-demo"}
+            Dữ liệu mô phỏng
+            {!session &&
+              !isTracking &&
+              " · sender / dispatch / driver / driver2@demo.test · quickship-demo"}
           </aside>
         )}
         {screen}
