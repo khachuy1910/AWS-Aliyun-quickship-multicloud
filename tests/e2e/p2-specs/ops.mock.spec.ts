@@ -14,53 +14,90 @@ async function login(page: Page, emailPrefix: string) {
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 }
 
-test("QS-10 Journey J2: Điều phối phân công/đổi tài xế, tài xế lấy hàng, upload ảnh preview và hoàn tất giao trên 360px", async ({
+test("QS-10 Journey J2: Điều phối chỉ chia đơn cho tài xế đang Sẵn sàng nhận đơn, lấy hàng, upload ảnh preview và hoàn tất giao trên 360px", async ({
+  browser,
   page,
 }) => {
-  // 1. Dispatcher assigns PENDING order and tests reassign
-  await login(page, "dispatch");
-  await expect(page).toHaveURL(/\/dispatch$/);
-  await page.getByLabel("Lọc trạng thái").selectOption("PENDING");
+  const driver2Ctx = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+  });
+  const dispatchCtx = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+  });
+  const driver2Page = await driver2Ctx.newPage();
+  const dispatchPage = await dispatchCtx.newPage();
+
+  // 1. Dispatcher opens PENDING order before any driver turns on Sẵn sàng nhận đơn -> empty list
+  await login(dispatchPage, "dispatch");
+  await expect(dispatchPage).toHaveURL(/\/dispatch$/);
+  await dispatchPage.getByLabel("Lọc trạng thái").selectOption("PENDING");
   const trackingCode = (
-    await page.locator("tbody a").first().innerText()
+    await dispatchPage.locator("tbody a").first().innerText()
   ).trim();
-  await page.locator("tbody a").first().click();
+  await dispatchPage.locator("tbody a").first().click();
 
   await expect(
-    page.getByRole("heading", { name: "Điều phối vận đơn" }),
+    dispatchPage.getByRole("heading", { name: "Điều phối vận đơn" }),
   ).toBeVisible();
-  await page
-    .getByLabel("Tài xế nhận nhiệm vụ")
-    .selectOption({ label: "Tài xế Lan (driver2@demo.test)" });
-  await page.getByRole("button", { name: "Phân công tài xế" }).click();
-  await expect(page.locator(".badge")).toHaveText("Đã phân công");
+  await expect(
+    dispatchPage.getByText(/chưa có tài xế nào đang bật trạng thái/),
+  ).toBeVisible();
 
-  // Reassign back to Tài xế Minh before pickup
-  await page
-    .getByLabel("Tài xế thay thế")
-    .selectOption({ label: "Tài xế Minh (driver@demo.test)" });
-  await page.getByRole("button", { name: "Đổi tài xế" }).click();
-  await expect(page.getByText(/Tài xế Minh/)).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(360);
+  // Driver 2 logs in on parallel tab -> starts as Tạm ngưng -> switches to Sẵn sàng nhận đơn
+  await login(driver2Page, "driver2");
+  await driver2Page.getByRole("button", { name: "Tạm ngưng nhận đơn" }).click();
+  await expect(
+    driver2Page.getByRole("button", { name: "Sẵn sàng nhận đơn" }),
+  ).toBeVisible();
 
-  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  // Dispatcher refreshes driver list -> sees ONLY Tài xế Lan (driver2), NOT driver1/driver3
+  await dispatchPage
+    .getByRole("button", { name: "Làm mới danh sách tài xế" })
+    .click();
+  const assignSelect = dispatchPage.getByLabel("Tài xế nhận nhiệm vụ");
+  await expect(assignSelect.locator("option")).toHaveCount(1);
+  await assignSelect.selectOption({ label: "Tài xế Lan (driver2@demo.test)" });
+  await dispatchPage.getByRole("button", { name: "Phân công tài xế" }).click();
+  await expect(dispatchPage.locator(".badge")).toHaveText("Đã phân công");
 
-  // 2. Driver picks up, starts delivery, validates upload, handles failed upload/retry deliver
+  // Driver 1 logs in on main page -> verifies logout resets back to Tạm ngưng, then enables Sẵn sàng
   await login(page, "driver");
   await expect(page).toHaveURL(/\/driver$/);
-  const availabilityBtn = page.getByRole("button", {
-    name: "Sẵn sàng nhận đơn",
-  });
-  await expect(availabilityBtn).toBeVisible();
-  await availabilityBtn.click();
   await expect(
     page.getByRole("button", { name: "Tạm ngưng nhận đơn" }),
   ).toBeVisible();
-  await expect(page.getByText(/Tạm ngưng nhận đơn/)).not.toHaveCount(0);
   await page.getByRole("button", { name: "Tạm ngưng nhận đơn" }).click();
-  await expect(availabilityBtn).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sẵn sàng nhận đơn" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await login(page, "driver");
+  await expect(
+    page.getByRole("button", { name: "Tạm ngưng nhận đơn" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Tạm ngưng nhận đơn" }).click();
+  await expect(
+    page.getByRole("button", { name: "Sẵn sàng nhận đơn" }),
+  ).toBeVisible();
+
+  // Reassign order from Driver 2 to Driver 1 (who is now Sẵn sàng nhận đơn)
+  await dispatchPage.reload();
+  await login(dispatchPage, "dispatch");
+  await dispatchPage.getByRole("link", { name: trackingCode }).click();
+  await dispatchPage
+    .getByLabel("Tài xế thay thế")
+    .selectOption({ label: "Tài xế Minh (driver@demo.test)" });
+  await dispatchPage.getByRole("button", { name: "Đổi tài xế" }).click();
+  await expect(dispatchPage.getByText(/Tài xế Minh/)).toBeVisible();
+  expect(
+    await dispatchPage.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+
+  await driver2Ctx.close();
+
+  // Refresh Driver 1 task list inside SPA (without full reload which clears memory token)
+  await page.getByRole("link", { name: "Bàn giao đơn hàng", exact: true }).click();
+  await page.getByRole("link", { name: "Nhiệm vụ của tôi" }).click();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -154,15 +191,19 @@ test("QS-10 Journey J2: Điều phối phân công/đổi tài xế, tài xế l
   ).toBeLessThanOrEqual(360);
 
   // Dispatcher verifies the delivered order and previews the uploaded proof image
-  await page.getByRole("button", { name: "Đăng xuất" }).click();
-  await login(page, "dispatch");
-  await page.getByLabel("Lọc trạng thái").selectOption("DELIVERED");
-  await page.getByRole("link", { name: trackingCode }).click();
-  await page.getByRole("button", { name: "Xem ảnh" }).click();
-  await expect(page.getByAltText("Ảnh xác nhận giao hàng")).toBeVisible();
+  await dispatchPage
+    .getByRole("link", { name: "← Danh sách vận đơn" })
+    .click();
+  await dispatchPage.getByLabel("Lọc trạng thái").selectOption("DELIVERED");
+  await dispatchPage.getByRole("link", { name: trackingCode }).click();
+  await dispatchPage.getByRole("button", { name: "Xem ảnh" }).click();
+  await expect(
+    dispatchPage.getByAltText("Ảnh xác nhận giao hàng"),
+  ).toBeVisible();
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
+    await dispatchPage.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+  await dispatchCtx.close();
 });
 
 test("QS-10 Journey J4: Xử lý giao thất bại, refresh sau 409, cho giao lại và hoàn hàng", async ({
@@ -268,6 +309,13 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
   await driver1Page.getByRole("button", { name: "Gửi báo cáo sự cố" }).click();
   await expect(driver1Page.getByText(/Đã báo sự cố/)).toBeVisible();
 
+  // Driver 2 logs in on parallel session and enables Sẵn sàng nhận đơn so Dispatcher can select Driver 2
+  await login(driver2Page, "driver2");
+  await driver2Page.getByRole("button", { name: "Tạm ngưng nhận đơn" }).click();
+  await expect(
+    driver2Page.getByRole("button", { name: "Sẵn sàng nhận đơn" }),
+  ).toBeVisible();
+
   // 2. Dispatcher creates a short-lived handover -> expires in 600ms
   await login(dispatchPage, "dispatch");
   await dispatchPage.getByRole("link", { name: /Sự cố & Bàn giao/ }).click();
@@ -317,8 +365,7 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
   ).trim();
   const wrongCode = secondCode === "000000" ? "999999" : "000000";
 
-  // Driver 2 logs in and enters wrong code 5 times -> LOCKED
-  await login(driver2Page, "driver2");
+  // Driver 2 opens Bàn giao đơn hàng and enters wrong code 5 times -> LOCKED
   await driver2Page
     .getByRole("link", { name: "Bàn giao đơn hàng", exact: true })
     .click();
@@ -355,8 +402,8 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
   ).trim();
   expect(validCode).toMatch(/^[0-9]{6}$/);
 
-  await driver2Page.reload();
-  await login(driver2Page, "driver2");
+  // Driver 2 stays online (Sẵn sàng nhận đơn), navigates back to refresh handovers and confirms valid code
+  await driver2Page.getByRole("link", { name: "Nhiệm vụ của tôi" }).click();
   await driver2Page
     .getByRole("link", { name: "Bàn giao đơn hàng", exact: true })
     .click();

@@ -77,6 +77,24 @@ nav button.driver-status-pill:hover {
 .driver-status-pill[data-ready="false"] .status-dot {
   background: #b7791f;
 }
+.user-identity {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  line-height: 1.2;
+  text-align: right;
+  padding-inline: 8px;
+  border-left: 1px solid var(--line);
+}
+.user-identity strong {
+  font-size: 13px;
+  color: #1c3327;
+}
+.user-identity span {
+  font-size: 12px;
+  color: var(--muted);
+}
 .section-head h2 { margin: 0; }
 .section-head:has(h1) { margin-bottom: 16px; }
 .section-head:has(h1) h1 { margin: 0; }

@@ -14,7 +14,7 @@ import {
   DispatchHandoversPage,
   DriverHandoversPage,
 } from "./features/handovers/Handovers";
-import { setToken, type S } from "./shared/api";
+import { setToken, syncDriverAvailability, type S } from "./shared/api";
 import { Link, navigate, usePath } from "./shared/ui";
 import "./style.css";
 
@@ -28,13 +28,17 @@ function App() {
   const path = usePath(),
     [session, setSession] = useState<S["Session"] | null>(null),
     [expired, setExpired] = useState(false),
-    [driverReady, setDriverReady] = useState(true);
+    [driverReady, setDriverReady] = useState(false),
+    [togglingReady, setTogglingReady] = useState(false);
   const role = session?.user.role,
     homePath = role ? home[role] : "/login";
   function logout(expired = false) {
+    if (session?.user.role === "DRIVER") {
+      void syncDriverAvailability(false).catch(() => undefined);
+    }
     setToken("");
     setSession(null);
-    setDriverReady(true);
+    setDriverReady(false);
     setExpired(expired);
     navigate("/login", true);
   }
@@ -60,7 +64,7 @@ function App() {
   function login(s: S["Session"]) {
     setToken(s.accessToken);
     setSession(s);
-    setDriverReady(true);
+    setDriverReady(false);
     setExpired(false);
     navigate(home[s.user.role], true);
   }
@@ -135,11 +139,25 @@ function App() {
             {role === "DRIVER" && (
               <DriverAvailabilityToggle
                 ready={driverReady}
-                onToggle={() => setDriverReady((r) => !r)}
+                busy={togglingReady}
+                onToggle={() => {
+                  if (togglingReady) return;
+                  const next = !driverReady;
+                  setTogglingReady(true);
+                  void syncDriverAvailability(next)
+                    .then((confirmed) => setDriverReady(confirmed))
+                    .finally(() => setTogglingReady(false));
+                }}
               />
             )}
             {session ? (
-              <button onClick={() => logout()}>Đăng xuất</button>
+              <>
+                <span className="user-identity" title={session.user.email}>
+                  <strong>{session.user.displayName}</strong>
+                  <span>{session.user.email}</span>
+                </span>
+                <button onClick={() => logout()}>Đăng xuất</button>
+              </>
             ) : (
               isTracking && <Link href="/login">Đăng nhập</Link>
             )}

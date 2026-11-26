@@ -69,6 +69,42 @@ export const errorText = (e: unknown) =>
       : e instanceof Error
         ? e.message
         : "Yêu cầu chưa thành công.";
+export async function syncDriverAvailability(ready: boolean): Promise<boolean> {
+  const token = bearer;
+  if (!token) return ready;
+  try {
+    const response = await fetch(base + "/drivers/me/availability", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ready }),
+      cache: "no-store",
+    });
+    if (response.status === 404) {
+      // Backend baseline M0/M1 chưa cài endpoint mở rộng thì giữ trạng thái phía UI
+      return ready;
+    }
+    const json = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (
+        token === bearer &&
+        (response.status === 401 || json?.error?.code === "ACCOUNT_DISABLED")
+      )
+        window.dispatchEvent(new Event("quickship:expired"));
+      throw new ApiError(
+        response.status,
+        json?.error?.code || "",
+        json?.error?.message || "Không thể cập nhật trạng thái nhận đơn.",
+      );
+    }
+    return Boolean(json?.data?.ready);
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    return ready;
+  }
+}
 export async function uploadProof(
   orderId: string,
   file: File,

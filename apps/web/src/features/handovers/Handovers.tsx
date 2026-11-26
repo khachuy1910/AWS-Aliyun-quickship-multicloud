@@ -551,7 +551,15 @@ export function OrderIncidentHandoverBox({
                   )}
                 </form>
               ) : (
-                <p>Chưa có tài xế đang hoạt động khác để nhận bàn giao.</p>
+                <div className="actions">
+                  <p>
+                    Hiện chưa có tài xế khác đang bật{" "}
+                    <strong>Sẵn sàng nhận đơn</strong> để nhận bàn giao.
+                  </p>
+                  <button type="button" onClick={refreshAll}>
+                    Làm mới danh sách
+                  </button>
+                </div>
               )}
             </>
           )}
@@ -613,7 +621,17 @@ function IncidentCreateHandoverForm({
   }, [candidates, toDriverId]);
 
   if (!candidates.length) {
-    return <small>Không còn tài xế hoạt động khác để nhận bàn giao.</small>;
+    return (
+      <div className="actions">
+        <small>
+          Chưa có tài xế khác đang bật <strong>Sẵn sàng nhận đơn</strong> để
+          nhận bàn giao.
+        </small>
+        <button type="button" onClick={onRefresh}>
+          Làm mới danh sách
+        </button>
+      </div>
+    );
   }
 
   return (

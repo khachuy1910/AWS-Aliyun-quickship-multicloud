@@ -42,10 +42,9 @@ export function DriverTasks({
       </div>
       {!ready && (
         <p className="status-note" role="status">
-          Bạn đang ở trạng thái <strong>Tạm ngưng nhận đơn</strong> trên phiên
-          làm việc này. Các đơn đã nhận vẫn cần xử lý bình thường. (Đồng bộ
-          trạng thái rảnh/bận lên máy chủ cho Điều phối thuộc phạm vi mở rộng
-          hợp đồng M2).
+          Bạn đang ở trạng thái <strong>Tạm ngưng nhận đơn</strong> nên sẽ không
+          xuất hiện trong danh sách chia đơn mới của Điều phối viên. Nhấn nút ở
+          góc trên bên phải để chuyển sang <strong>Sẵn sàng nhận đơn</strong>.
         </p>
       )}
       <DriverHandoverAlert userId={userId} />

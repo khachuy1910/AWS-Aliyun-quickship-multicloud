@@ -153,6 +153,7 @@ export function opsFixture(): Plugin {
     attempts: number;
   }> = [];
   const tokens = new Map<string, S["User"]>();
+  const readyDriverIds = new Set<string>();
   const idempotency = new Map<
     string,
     { rawBody: string; status: number; payload: unknown }
@@ -398,6 +399,9 @@ export function opsFixture(): Plugin {
             if (!user.isActive) {
               return fail(403, "Tài khoản đã bị vô hiệu hóa.", "ACCOUNT_DISABLED");
             }
+            if (user.role === "DRIVER") {
+              readyDriverIds.delete(user.id);
+            }
             const accessToken = randomUUID();
             tokens.set(accessToken, user);
             return reply({ user, accessToken, expiresIn: 3600 });
@@ -483,15 +487,29 @@ export function opsFixture(): Plugin {
             expiresAt: new Date(Date.now() + 300_000).toISOString(),
           });
 
-          // Drivers list
+          // Driver online availability toggle (mock mode)
+          if (path === "/drivers/me/availability" && method === "POST") {
+            if (user.role !== "DRIVER") {
+              return fail(403, "Chỉ tài xế mới cập nhật trạng thái nhận đơn.");
+            }
+            const ready = Boolean(body.ready);
+            if (ready) readyDriverIds.add(user.id);
+            else readyDriverIds.delete(user.id);
+            return reply({ ready });
+          }
+
+          // Drivers list (only active AND online-ready drivers)
           if (path === "/drivers" && method === "GET") {
             if (user.role !== "DISPATCHER" && user.role !== "ADMIN") {
               return fail(403, "Không có quyền xem danh sách tài xế.");
             }
-            const activeDrivers = [...usersByEmail.values()].filter(
-              (u) => u.role === "DRIVER" && u.isActive,
+            const readyDrivers = [...usersByEmail.values()].filter(
+              (u) =>
+                u.role === "DRIVER" &&
+                u.isActive &&
+                readyDriverIds.has(u.id),
             );
-            return paginate(activeDrivers);
+            return paginate(readyDrivers);
           }
 
           // Quote & Create order
@@ -606,6 +624,13 @@ export function opsFixture(): Plugin {
               );
               if (!targetDriver || targetDriver.id === order.currentDriverId) {
                 fail(400, "Tài xế nhận bàn giao không hợp lệ.");
+                return null;
+              }
+              if (!readyDriverIds.has(targetDriver.id)) {
+                fail(
+                  409,
+                  "Tài xế nhận chưa bật trạng thái Sẵn sàng nhận đơn.",
+                );
                 return null;
               }
               const existingPending = handovers.find(
@@ -856,6 +881,10 @@ export function opsFixture(): Plugin {
                 fail(400, "Tài xế không hợp lệ.");
                 return null;
               }
+              if (!readyDriverIds.has(drv.id)) {
+                fail(409, "Tài xế này hiện chưa bật Sẵn sàng nhận đơn.");
+                return null;
+              }
               order.status = "ASSIGNED";
               order.currentDriverId = drv.id;
               order.version += 1;
@@ -880,6 +909,13 @@ export function opsFixture(): Plugin {
               );
               if (!drv || drv.id === order.currentDriverId) {
                 fail(400, "Tài xế thay thế không hợp lệ.");
+                return null;
+              }
+              if (!readyDriverIds.has(drv.id)) {
+                fail(
+                  409,
+                  "Tài xế thay thế hiện chưa bật Sẵn sàng nhận đơn.",
+                );
                 return null;
               }
               order.currentDriverId = drv.id;

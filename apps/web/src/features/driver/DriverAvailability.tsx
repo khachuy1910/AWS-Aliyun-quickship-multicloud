@@ -1,8 +1,10 @@
 export function DriverAvailabilityToggle({
   ready,
+  busy = false,
   onToggle,
 }: {
   ready: boolean;
+  busy?: boolean;
   onToggle: () => void;
 }) {
   return (
@@ -11,10 +13,11 @@ export function DriverAvailabilityToggle({
       className="driver-status-pill"
       data-ready={ready}
       aria-pressed={ready}
+      disabled={busy}
       title={
         ready
-          ? "Đang sẵn sàng nhận đơn (nhấn để tạm ngưng trên phiên hiện tại)"
-          : "Đang tạm ngưng nhận đơn (nhấn để bật lại sẵn sàng)"
+          ? "Đang sẵn sàng nhận đơn (nhấn để tạm ngưng nhận đơn mới)"
+          : "Đang tạm ngưng nhận đơn (nhấn để bật sẵn sàng nhận đơn)"
       }
       onClick={onToggle}
     >

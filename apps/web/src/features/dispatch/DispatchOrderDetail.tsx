@@ -302,7 +302,15 @@ export function DispatchOrderDetail({ id }: { id: string }) {
                   )}
                 </form>
               ) : (
-                <p>Không có tài xế đang hoạt động phù hợp để chọn.</p>
+                <div className="card-item">
+                  <p>
+                    Hiện chưa có tài xế nào đang bật trạng thái{" "}
+                    <strong>Sẵn sàng nhận đơn</strong> phù hợp để phân công.
+                  </p>
+                  <button type="button" onClick={drivers.refresh}>
+                    Làm mới danh sách tài xế
+                  </button>
+                </div>
               )}
             </section>
           )}
