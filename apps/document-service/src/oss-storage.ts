@@ -226,6 +226,7 @@ export function createOssDocumentStorage(
   }
 
   const client = new OSS({
+    authorizationV4: true,
     region: config.region,
     endpoint: config.endpoint,
     bucket: config.bucket,
