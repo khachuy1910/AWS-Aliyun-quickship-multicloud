@@ -20,8 +20,8 @@
 .pointer-light.is-lit { opacity: 1; }
 .pointer-light > span {
   display: block;
-  width: 510px;
-  height: 510px;
+  width: 400px;
+  height: 400px;
   border-radius: 50%;
   background: radial-gradient(circle, rgb(179 231 255 / 23%), rgb(144 212 248 / 12%) 38%, transparent 70%);
   will-change: transform;

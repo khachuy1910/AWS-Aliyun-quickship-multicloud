@@ -29,13 +29,15 @@
   function configure() {
     hide();
     layer.remove();
-    if (enabled.matches) document.addEventListener("pointermove", follow, { passive: true });
+    const panorama = /^\/(?:track|dispatch)(?:\/|$)/.test(window.location.pathname);
+    if (enabled.matches && !panorama) document.addEventListener("pointermove", follow, { passive: true });
     else document.removeEventListener("pointermove", follow);
   }
   document.documentElement.addEventListener("pointerleave", hide);
   window.addEventListener("blur", hide);
   document.addEventListener("visibilitychange", hide);
   document.addEventListener("keydown", hide);
+  window.addEventListener("popstate", configure);
   enabled.addEventListener("change", configure);
   configure();
 })();
