@@ -13,11 +13,13 @@ test("Tạo đơn trên màn hình 360px, retry giữ key, hủy và tra cứu c
   await page.getByLabel("Tên người gửi").fill("Người gửi kiểm thử");
   await page.getByLabel("Điện thoại người gửi").fill("0900000003");
   await page.getByLabel("Địa chỉ lấy hàng").fill("12 Phố Mẫu");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByLabel("Tên người nhận").fill("Người nhận kiểm thử");
   await page.getByLabel("Điện thoại người nhận").fill("0900000004");
   await page.getByLabel("Địa chỉ giao hàng").fill("16 Phố Mẫu");
   await page.getByLabel("Khối lượng").fill("1001");
   await expect(page.getByText(/25.000 ₫/)).toBeVisible();
+  await page.getByRole("button", { name: "Kiểm tra đơn" }).click();
   const keys: string[] = [];
   await page.route("**/api/v1/orders", async (route) => {
     if (route.request().method() !== "POST") return route.continue();

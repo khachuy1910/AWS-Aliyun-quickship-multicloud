@@ -207,8 +207,8 @@ export function senderFixture(): Plugin {
             return paginate(
               orders.filter(
                 (o) =>
-                  !url.searchParams.get("status") ||
-                  url.searchParams.get("status") === o.status,
+                  (!url.searchParams.get("status") || url.searchParams.get("status") === o.status) &&
+                  [o.trackingCode, o.recipientName].some(value => value.toLowerCase().includes((url.searchParams.get("q") || "").toLowerCase())),
               ),
             );
           if (path === "/proofs/" + proofId + "/content") {

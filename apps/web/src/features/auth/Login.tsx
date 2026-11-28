@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import "./login.css";
 import { api, type S } from "../../shared/api";
-import { Field, Notice, useAction } from "../../shared/ui";
+import { Field, Link, Notice, useAction } from "../../shared/ui";
 export function Login({
-  onLogin, expired = false,
+  onLogin, expired = false, registerHref,
 }: {
   onLogin: (session: S["Session"]) => void;
   expired?: boolean;
+  registerHref: string;
 }) {
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
@@ -62,6 +63,7 @@ export function Login({
             {action.busy ? "Đang đăng nhập…" : "Đăng nhập"}
           </button>
         </form>
+        <p className="account-links">Chưa có tài khoản? <Link href={registerHref}>Đăng ký gửi hàng</Link></p>
       </section>
       </dialog>
     </div>

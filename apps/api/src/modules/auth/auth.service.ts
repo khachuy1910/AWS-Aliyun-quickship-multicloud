@@ -39,22 +39,26 @@ export class AuthService {
       isActive: Boolean(row.is_active),
     };
 
-    const tokenPayload: JwtPayload = {
-      sub: user.id,
-      role: user.role,
-    };
-
-    const accessToken = jwt.sign(tokenPayload, config.jwt.secret, {
-      algorithm: 'HS256',
-      expiresIn: config.jwt.expiresInSeconds,
-    });
-
-    return {
-      accessToken,
-      expiresIn: 3600,
-      user,
-    };
+    return issueSession(user);
   }
+}
+
+export function issueSession(user: AuthUser): { accessToken: string; expiresIn: 3600; user: AuthUser } {
+  const tokenPayload: JwtPayload = {
+    sub: user.id,
+    role: user.role,
+  };
+
+  const accessToken = jwt.sign(tokenPayload, config.jwt.secret, {
+    algorithm: 'HS256',
+    expiresIn: config.jwt.expiresInSeconds,
+  });
+
+  return {
+    accessToken,
+    expiresIn: 3600,
+    user,
+  };
 }
 
 export const authService = new AuthService();

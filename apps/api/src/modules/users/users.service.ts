@@ -25,11 +25,18 @@ export class UsersService {
     const userId = crypto.randomUUID();
     const now = new Date();
 
-    await pool.query(
-      `INSERT INTO users (id, email, password_hash, display_name, role, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, TRUE, ?, ?);`,
-      [userId, emailNormalized, passwordHash, input.displayName.trim(), input.role, now, now]
-    );
+    try {
+      await pool.query(
+        `INSERT INTO users (id, email, password_hash, display_name, role, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, TRUE, ?, ?);`,
+        [userId, emailNormalized, passwordHash, input.displayName.trim(), input.role, now, now]
+      );
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'ER_DUP_ENTRY') {
+        throw AppError.stateConflict('Email này đã được sử dụng trên hệ thống.');
+      }
+      throw error;
+    }
 
     return {
       id: userId,

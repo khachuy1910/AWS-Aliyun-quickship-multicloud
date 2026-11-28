@@ -39,6 +39,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      BEHIND_NGINX: 'true'
       DB_HOST: mysql
       DB_PORT: 3306
       FILE_STORAGE: oss

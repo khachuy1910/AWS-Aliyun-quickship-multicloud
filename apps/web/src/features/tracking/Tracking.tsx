@@ -1,59 +1,41 @@
 import { useState } from "react";
-import {
-  Badge,
-  Field,
-  navigate,
-  Notice,
-  Timeline,
-  useResource,
-} from "../../shared/ui";
+import { Badge, datetime, Field, navigate, Notice, Timeline, useResource } from "../../shared/ui";
 import type { S } from "../../shared/api";
+
 const pattern = /^[A-Za-z0-9_-]{22}$/;
 export function Tracking({ code = "" }: { code?: string }) {
-  const [input, set] = useState(code);
-  return (
-    <div className="tracking-page">
-      <h1>Tra cứu vận đơn</h1>
-      <section>
-        <form className="lookup-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate("/track/" + input.trim());
-          }}
-        >
-          <Field
-            label="Mã vận đơn"
-            value={input}
-            onChange={(e) => set(e.target.value)}
-            pattern="[A-Za-z0-9_\-]{22}"
-            title="Mã vận đơn gồm 22 ký tự"
-            required
-          />
-          <button className="primary">Tra cứu</button>
-        </form>
-      </section>
-      {code &&
-        (pattern.test(code) ? (
-          <Result code={code} />
-        ) : (
-          <Notice message="Mã vận đơn cần đủ 22 ký tự." />
-        ))}
-    </div>
-  );
+  const [input, setInput] = useState(code);
+  const [invalid, setInvalid] = useState(false);
+  return <div className="tracking-page">
+    <h1>Tra cứu vận đơn</h1>
+    <section className="sheet">
+      <form className="lookup-form" onSubmit={e => {
+        e.preventDefault();
+        const value = input.trim();
+        setInvalid(!pattern.test(value));
+        if (pattern.test(value)) navigate("/track/" + value);
+      }}>
+        <Field label="Mã vận đơn" placeholder="Nhập mã gồm 22 ký tự" autoCapitalize="none" spellCheck={false}
+          required value={input} onChange={e => { setInput(e.target.value); setInvalid(false); }} />
+        <button className="primary">Tra cứu</button>
+      </form>
+      {(invalid || (code && !pattern.test(code))) && <Notice message="Mã vận đơn cần đủ 22 ký tự hợp lệ." />}
+    </section>
+    {pattern.test(code) && <Result code={code} />}
+  </div>;
 }
 function Result({ code }: { code: string }) {
-  const r = useResource<S["Tracking"]>("/tracking/" + code, true, true);
-  return (
-    <section aria-live="polite">
-      {r.error && <Notice message={r.error} retry={r.refresh} />}
-      {r.value ? (
-        <>
-          <div className="section-head"><h2>Lịch sử vận chuyển</h2><Badge status={r.value.data.status} /></div>
-          <Timeline events={r.value.data.events} />
-        </>
-      ) : (
-        !r.error && "Đang tra cứu…"
-      )}
-    </section>
-  );
+  const result = useResource<S["Tracking"]>("/tracking/" + code, true, true);
+  const data = result.value?.data;
+  const latest = data?.events.at(-1);
+  return <section className="sheet tracking-result" aria-live="polite">
+    {result.error && <Notice message={result.error} retry={result.refresh} />}
+    {data ? <>
+      <div className="section-head"><h2>Trạng thái hiện tại</h2><Badge status={data.status} /></div>
+      <p className="tracking-code">{data.trackingCode}</p>
+      {latest && <small>Cập nhật lúc {datetime(latest.createdAt)}</small>}
+      <h3>Lịch sử vận chuyển</h3>
+      <Timeline events={data.events.slice().reverse()} />
+    </> : !result.error && <p>Đang tra cứu…</p>}
+  </section>;
 }

@@ -1,5 +1,6 @@
 import { StrictMode, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import { Register } from "./features/auth/Register";
 import { Login } from "./features/auth/Login";
 import { Tracking } from "./features/tracking/Tracking";
 import { Orders } from "./features/sender/Orders";
@@ -17,6 +18,7 @@ import {
 import { setToken, type S } from "./shared/api";
 import { Link, navigate, usePath } from "./shared/ui";
 import "./style.css";
+import "./sender.css";
 
 const home = {
   SENDER: "/sender",
@@ -24,6 +26,7 @@ const home = {
   DISPATCHER: "/dispatch",
   ADMIN: "/dispatch",
 };
+const senderTarget = /^\/sender(?:\/new|\/orders\/[\w-]+)?$/;
 function App() {
   const path = usePath(),
     [session, setSession] = useState<S["Session"] | null>(null),
@@ -52,23 +55,30 @@ function App() {
     };
   }, [session]);
   const isTracking = path === "/track" || path.startsWith("/track/");
+  const registering = path === "/register";
+  const authPage = registering || path === "/login";
+  const next = new URLSearchParams(location.search).get("next") || "";
+  const authQuery = senderTarget.test(next) ? "?next=" + encodeURIComponent(next) : "";
   useEffect(() => {
-    if (path === "/" || (path === "/login" && role)) navigate(homePath, true);
-    else if (!role && !isTracking && path !== "/login")
-      navigate("/login", true);
-  }, [path, role, homePath, isTracking]);
+    if (path === "/" || (authPage && role)) navigate(homePath, true);
+    else if (!role && !isTracking && !authPage) {
+      const destination = path !== "/sender" && senderTarget.test(path) ? "?next=" + encodeURIComponent(path) : "";
+      navigate("/login" + destination, true);
+    }
+  }, [path, role, homePath, isTracking, authPage]);
   function login(s: S["Session"]) {
     setToken(s.accessToken);
     setSession(s);
     setDriverReady(true);
     setExpired(false);
-    navigate(home[s.user.role], true);
+    navigate(s.user.role === "SENDER" && senderTarget.test(next) ? next : home[s.user.role], true);
   }
   let screen;
   if (isTracking) screen = <Tracking key={path} code={path.slice(7)} />;
+  else if (registering && !session) screen = <Register onLogin={login} loginHref={"/login" + authQuery} />;
   else if (!session || path === "/login")
     screen = (
-      <Login onLogin={login} expired={expired} />
+      <Login onLogin={login} expired={expired} registerHref={"/register" + authQuery} />
     );
   else if (role === "SENDER" && path === "/sender") screen = <Orders />;
   else if (role === "SENDER" && path === "/sender/new")
@@ -109,13 +119,12 @@ function App() {
         <Link href={homePath}>Về trang của tôi</Link>
       </>
     );
+  const brand = <><svg aria-hidden="true" width="29" height="26" viewBox="0 0 38 34"><path fill="currentColor" d="M3 21 18 3l-2 16zm16-2 2-18 12 18zM1 23h36l-8 7H7zm6 9h21l-2 2H9z" /></svg>QuickShip</>;
   return (
-    <>
+    <div className={isTracking || registering || role === 'SENDER' ? 'sender-app' : undefined}>
       <header>
         <div className="bar">
-          <Link href={homePath} className="brand">
-            Quick<span>Ship</span>
-          </Link>
+          {session ? <Link href={homePath} className="brand">{brand}</Link> : <a href="/" className="brand">{brand}</a>}
           <nav aria-label="Điều hướng chính">
             {role === "SENDER" && (
               <Link href="/sender" aria-current={path.startsWith("/sender") ? "location" : undefined}>Đơn của tôi</Link>
@@ -136,7 +145,7 @@ function App() {
             {session ? (
               <button onClick={() => logout()}>Đăng xuất</button>
             ) : (
-              isTracking && <Link href="/login">Đăng nhập</Link>
+              isTracking && <><Link href="/register">Đăng ký gửi hàng</Link><Link href="/login">Đăng nhập</Link></>
             )}
           </nav>
         </div>
@@ -152,7 +161,7 @@ function App() {
         )}
         {screen}
       </main>
-    </>
+    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(

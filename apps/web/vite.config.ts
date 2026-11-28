@@ -8,6 +8,15 @@ const apiProxyTarget = process.env.API_PROXY_TARGET || "http://localhost:3000";
 export default defineConfig(({ command, mode }) => ({
   plugins: [
     react(),
+    {
+      name: "quickship-landing",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url?.split("?")[0] === "/") req.url = "/landing.html";
+          next();
+        });
+      },
+    },
     ...(command === "serve" && mode === "mock"
       ? [
           process.env.MOCK_FIXTURE === "sender"

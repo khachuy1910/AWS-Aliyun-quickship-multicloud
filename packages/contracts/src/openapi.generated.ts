@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/register/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send sender registration verification code
+         * @description Allowed roles: public. Ownership/state rules: docs/03-domain.md.
+         */
+        post: operations["requestRegistrationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a verified sender and return their session
+         * @description Allowed roles: public. Ownership/state rules: docs/03-domain.md.
+         */
+        post: operations["registerSender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -907,6 +947,19 @@ export interface components {
             pageSize: number;
             total: number;
         };
+        RegistrationEmail: {
+            /** Format: email */
+            email: string;
+        };
+        RegistrationChallenge: {
+            challenge: string;
+        };
+        RegisterSenderRequest: {
+            challenge: string;
+            code: string;
+            displayName: string;
+            password: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -931,6 +984,76 @@ export interface operations {
         responses: {
             /** @description Success */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Session"];
+                    };
+                };
+            };
+            /** @description Error; see docs/05-api-integration.md */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    requestRegistrationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationEmail"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RegistrationChallenge"];
+                    };
+                };
+            };
+            /** @description Error; see docs/05-api-integration.md */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    registerSender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterSenderRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1130,6 +1253,8 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 status?: "PENDING" | "ASSIGNED" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNED" | "CANCELLED";
+                /** @description Match a tracking code or recipient name within the existing role scope. */
+                q?: string;
             };
             header?: never;
             path?: never;

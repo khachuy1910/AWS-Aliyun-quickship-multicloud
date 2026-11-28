@@ -198,6 +198,11 @@ export class OrdersService {
       params.push(query.status);
     }
 
+    if (query.q) {
+      conditions.push('(LOCATE(CAST(? AS BINARY), CAST(tracking_code AS BINARY)) > 0 OR LOCATE(?, recipient_name) > 0)');
+      params.push(query.q, query.q);
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     // Count query

@@ -15,6 +15,7 @@ export interface ApiAppOptions {
 
 export function createApiApp({ checkDbReady, corsOrigin }: ApiAppOptions): Express {
   const app = express();
+  if (process.env.BEHIND_NGINX === "true") app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
 
   if (corsOrigin) {

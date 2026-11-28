@@ -16,7 +16,7 @@ function DocumentBox({ path }: { path: string }) {
     action = useAction();
   const status = job.value?.data.status;
   return (
-    <section>
+    <section id="phieu-gui">
       <h2>Phiếu gửi hàng</h2>
       {job.error && <Notice message={job.error} retry={job.refresh} />}
       {status === "READY" ? (
@@ -159,9 +159,12 @@ export function Detail({ id }: { id: string }) {
     order.refresh();
     timeline.refresh();
   };
+  const [copy, setCopy] = useState<"idle" | "copied" | "manual">("idle");
   const o = order.value?.data;
+  const trackingPath = o ? "/track/" + encodeURIComponent(o.trackingCode) : "";
+  const shareUrl = location.origin + trackingPath;
   return (
-    <>
+    <div className="task-page detail-page">
       <Link href="/sender">← Đơn của tôi</Link>
       <h1>Chi tiết vận đơn</h1>
       {order.error && <Notice message={order.error} retry={refresh} />}
@@ -172,9 +175,17 @@ export function Detail({ id }: { id: string }) {
               <h2>{o.trackingCode}</h2>
               <Badge status={o.status} />
             </div>
-            <Link href={"/track/" + o.trackingCode}>
-              Mở trang tra cứu công khai →
-            </Link>
+            <small>Cập nhật lúc {datetime(o.updatedAt)}</small>
+            <div className="actions share-actions">
+              <button className="primary" onClick={async () => {
+                try { await navigator.clipboard.writeText(shareUrl); setCopy("copied"); }
+                catch { setCopy("manual"); }
+              }}>Sao chép link tra cứu</button>
+              <Link href={trackingPath}>Mở trang tra cứu công khai →</Link>
+              <a href="#phieu-gui">Xem phiếu gửi</a>
+            </div>
+            {copy === "copied" && <p role="status">Đã sao chép liên kết.</p>}
+            {copy === "manual" && <label>Liên kết để sao chép<input value={shareUrl} readOnly onFocus={e => e.target.select()} /></label>}
             <div className="columns">
               <div>
                 <h3>Điểm lấy hàng</h3>
@@ -257,6 +268,6 @@ export function Detail({ id }: { id: string }) {
       ) : (
         !order.error && "Đang tải chi tiết…"
       )}
-    </>
+    </div>
   );
 }

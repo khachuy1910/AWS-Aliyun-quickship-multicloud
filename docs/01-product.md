@@ -9,7 +9,7 @@ tạo phiếu và lưu file OSS. Đề tài chỉ mô phỏng vận hành, khôn
 SENDER: quản lý đơn của mình. DRIVER: chỉ cập nhật đơn được phân công đang hiệu lực.
 DISPATCHER: quản lý phân công, ngoại lệ và bàn giao. ADMIN: tạo/vô hiệu tài khoản và có quyền điều phối.
 Người nhận không cần tài khoản, chỉ xem bản tra cứu công khai đã lược thông tin.
-Mỗi tài khoản một role; không làm đăng ký công khai, reset mật khẩu hay social login trong baseline.
+Người gửi tự đăng ký bằng mã xác minh email. Admin cấp tài khoản vận hành. Mỗi tài khoản có một vai trò.
 
 ## Must-have (M0)
 - Login, kiểm soát role/ownership; dữ liệu mẫu cho tất cả vai trò.
