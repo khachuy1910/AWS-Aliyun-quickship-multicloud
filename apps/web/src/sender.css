@@ -1,14 +1,14 @@
 .sender-app {
-  --ink: #172f44;
-  --muted: #50677b;
-  --green: #155c85;
-  --line: #d3dfe7;
-  --surface: #eff5f8;
+  --ink: var(--ocean-ink);
+  --muted: var(--ocean-muted);
+  --green: var(--ocean-accent);
+  --line: var(--ocean-line);
+  --surface: var(--ocean-surface);
   min-height: 100dvh;
   color: var(--ink);
-  background: #f5f8fa;
+  background: var(--ocean-page);
 }
-.sender-app header { position: sticky; z-index: 2; top: 0; background: #fff; }
+.sender-app header { position: sticky; z-index: 2; top: 0; background: var(--ocean-paper); }
 .sender-app .bar, .sender-app main { max-width: 1120px; }
 .sender-app .bar { min-height: 66px; }
 .sender-app .brand { font: 700 27px/1 Georgia, serif; color: var(--ink); letter-spacing: -.055em; }
@@ -17,14 +17,14 @@
 .sender-app h1, .sender-app h2, .sender-app h3 { color: var(--ink); }
 .sender-app h1 { margin: 12px 0 24px; font: 500 clamp(36px, 4.5vw, 52px)/1.12 Cambria, Georgia, serif; letter-spacing: -.045em; }
 .sender-app h2 { font-size: 21px; letter-spacing: -.025em; }
-.sender-app .primary { background: #155c85; border-color: #155c85; color: white; }
+.sender-app .primary { background: var(--ocean-accent); border-color: var(--ocean-accent); color: white; }
 .sender-app .primary:hover:not(:disabled) { background: #104568; }
 .sender-app button, .sender-app .button, .sender-app input, .sender-app select { min-height: 44px; border-radius: 6px; }
-.sender-app button:disabled { background: #eef1f3; color: #63717c; border-color: #d3dfe7; }
+.sender-app button:disabled { background: #eef1f3; color: #63717c; border-color: var(--ocean-line); }
 .sender-app nav button { border-radius: 0; }
 .sender-app input, .sender-app select, .sender-app textarea { border-color: #97aab9; }
 .sender-app .sheet, .detail-page > section {
-  max-width: none; padding: clamp(20px, 3.5vw, 36px); background: #fff;
+  max-width: none; padding: clamp(20px, 3.5vw, 36px); background: var(--ocean-paper);
   border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere;
 }
 .sender-app .queue-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 20px 0; }

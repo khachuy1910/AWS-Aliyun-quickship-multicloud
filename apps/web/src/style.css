@@ -2,12 +2,12 @@
   font-family: Inter, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.5;
-  color: #20352e;
-  background: #fff;
-  --muted: #53685e;
-  --line: #d6dfda;
-  --green: #205940;
-  --surface: #f5f7f5;
+  color: var(--ocean-ink);
+  background: var(--ocean-page);
+  --muted: var(--ocean-muted);
+  --line: var(--ocean-line);
+  --green: var(--ocean-accent);
+  --surface: var(--ocean-surface);
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -18,7 +18,7 @@ header { border-bottom: 1px solid var(--line); background: var(--surface); }
   display: flex; align-items: center; gap: 16px;
 }
 .bar { min-height: 56px; justify-content: space-between; }
-.brand { color: #123c2c; font-size: 22px; font-weight: 750; letter-spacing: -.035em; text-decoration: none; }
+.brand { color: var(--ocean-ink); font-size: 22px; font-weight: 750; letter-spacing: -.035em; text-decoration: none; }
 nav { gap: 24px; align-self: stretch; }
 nav a, nav button {
   display: inline-flex; align-items: center; align-self: stretch;
@@ -28,7 +28,7 @@ nav a[aria-current] { color: var(--green); box-shadow: inset 0 -2px var(--green)
 nav button { background: transparent; border: 0; border-radius: 0; padding-inline: 0; }
 nav a:hover, nav button:hover { color: var(--green); text-decoration: underline; }
 main { padding-block: 32px 48px; }
-h1, h2, h3, legend { color: #1c3327; line-height: 1.3; }
+h1, h2, h3, legend { color: var(--ocean-ink); line-height: 1.3; }
 h1 { font-size: 28px; margin: 12px 0 24px; font-weight: 650; }
 h2 { font-size: 20px; margin: 0 0 16px; }
 h3, legend { font-size: 16px; font-weight: 650; }
@@ -91,17 +91,17 @@ label { gap: 4px; font-size: 14px; font-weight: 600; }
 input, textarea, select, button, .button { font: inherit; border-radius: 4px; }
 input, textarea, select {
   width: 100%; min-width: 0; font-size: 16px; font-weight: 400; color: inherit;
-  border: 1px solid #96a69b; background: white; padding: 8px 12px;
+  border: 1px solid #829eaf; background: #f5f9fb; padding: 8px 12px;
 }
 textarea { resize: vertical; }
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 40px;
-  width: fit-content; border: 1px solid #a6b5ab; padding: 8px 16px; background: white;
+  width: fit-content; border: 1px solid #9ab4c3; padding: 8px 16px; background: #f5f9fb;
   color: var(--green); font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
 }
 button:hover:not(:disabled), .button:hover { background-color: var(--surface); }
 .primary { color: white; background: var(--green); border-color: var(--green); }
-.primary:hover:not(:disabled) { background: #163e2e; }
+.primary:hover:not(:disabled) { background: #104567; }
 .danger { color: #902f29; border-color: #b5928d; }
 button:disabled { color: #68746c; border-color: var(--line); background: #f0f3f0; cursor: default; }
 a { color: var(--green); text-underline-offset: 3px; }
@@ -113,8 +113,9 @@ a { color: var(--green); text-underline-offset: 3px; }
 .lookup-form { grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; }
 .notice { color: #79372c; border-left: 2px solid #9b5242; padding: 8px 12px; margin: 8px 0; }
 .mock-note { font-size: 14px; color: var(--muted); margin-bottom: 24px; overflow-wrap: anywhere; }
-.badge { font-size: 14px; font-weight: 600; color: #48594f; }
-.badge[data-status=DELIVERED], .badge[data-status=IN_TRANSIT] { color: var(--green); }
+.badge { font-size: 14px; font-weight: 600; color: #37566c; }
+.badge[data-status=DELIVERED] { color: #20573f; }
+.badge[data-status=IN_TRANSIT] { color: var(--green); }
 .badge[data-status=DELIVERY_FAILED], .badge[data-status=CANCELLED] { color: #8a3c31; }
 .timeline { list-style: none; margin: 12px 0 0; padding: 0; }
 .timeline li { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--line); padding-block: 12px; }
@@ -126,7 +127,7 @@ small { display: block; font-size: 14px; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-size: 14px; background: var(--surface); }
-tbody tr:hover { background: #f8faf8; }
+tbody tr:hover { background: #e1edf4; }
 td:first-child a { font-family: ui-monospace, monospace; font-size: 14px; }
 td small { margin-top: 4px; }
 .pager { justify-content: flex-end; padding-top: 16px; font-size: 14px; }

@@ -1,0 +1,31 @@
+:root {
+  --ocean-ink: #112e43;
+  --ocean-muted: #3e5c71;
+  --ocean-accent: #145e88;
+  --ocean-page: #d6e5ed;
+  --ocean-paper: #edf5f8;
+  --ocean-surface: #deebf1;
+  --ocean-line: #aac2d0;
+}
+
+.pointer-light {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.pointer-light.is-lit { opacity: 1; }
+.pointer-light > span {
+  display: block;
+  width: 510px;
+  height: 510px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(179 231 255 / 23%), rgb(144 212 248 / 12%) 38%, transparent 70%);
+  will-change: transform;
+}
+@media print, (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .pointer-light { display: none; }
+}

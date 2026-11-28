@@ -123,7 +123,8 @@ function App() {
     );
   const brand = <><svg aria-hidden="true" width="29" height="26" viewBox="0 0 38 34"><path fill="currentColor" d="M3 21 18 3l-2 16zm16-2 2-18 12 18zM1 23h36l-8 7H7zm6 9h21l-2 2H9z" /></svg>QuickShip</>;
   return (
-    <div className={isTracking || registering || role === 'SENDER' ? 'sender-app' : undefined}>
+    <div className={isTracking || registering || role === "SENDER" ? "ocean-app sender-app" : "ocean-app"}
+      data-panorama={isTracking ? "lighthouse" : session && path.startsWith("/dispatch") ? "harbor" : undefined}>
       <header>
         <div className="bar">
           <Link href="/" className="brand" aria-label="QuickShip · Trang chủ">{brand}</Link>

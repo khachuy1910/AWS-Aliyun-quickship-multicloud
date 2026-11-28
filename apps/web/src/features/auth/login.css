@@ -1,12 +1,12 @@
-.login-scenery { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 10; pointer-events: none; background: white; }
-.login-modal { box-sizing: border-box; width: min(620px, calc(100% - 32px)); max-height: 90dvh; overflow: auto; margin: auto; padding: clamp(24px, 4vw, 40px); border: 0; border-radius: 10px; color: #11151b; background: white; box-shadow: 0 20px 100px #0005; }
-.login-modal::backdrop { background: #11151b99; }
+.login-scenery { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 10; pointer-events: none; background: var(--ocean-paper); }
+.login-modal { box-sizing: border-box; width: min(620px, calc(100% - 32px)); max-height: 90dvh; overflow: auto; margin: auto; padding: clamp(24px, 4vw, 40px); border: 0; border-radius: 10px; color: var(--ocean-ink); background: var(--ocean-paper); box-shadow: 0 20px 100px #0005; }
+.login-modal::backdrop { background: #12354f99; }
 .login-top { display: flex; align-items: center; justify-content: space-between; }
 .login-top span { font: 600 12px monospace; letter-spacing: .08em; text-transform: uppercase; }
-.login-top span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: #287bff; }
-.login-top a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #f3f5f6; color: inherit; text-decoration: none; font-size: 24px; }
+.login-top span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: var(--ocean-accent); }
+.login-top a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ocean-surface); color: inherit; text-decoration: none; font-size: 24px; }
 .login-modal h1 { font: 500 clamp(36px, 5vw, 50px)/1.12 Georgia, serif; color: inherit; letter-spacing: -.045em; margin: 20px 0; }
 .login-modal section { padding: 0; border: 0; box-shadow: none; }
 .login-modal form { display: grid; gap: 16px; }
 .login-modal input { width: 100%; border: 1px solid #9299a1; border-radius: 4px; padding: 12px; font-size: 16px; }
-.login-modal button.primary { justify-self: start; background: #11151b; color: white; padding: 12px 20px; border-radius: 5px; }
+.login-modal button.primary { justify-self: start; background: var(--ocean-ink); color: white; padding: 12px 20px; border-radius: 5px; }
