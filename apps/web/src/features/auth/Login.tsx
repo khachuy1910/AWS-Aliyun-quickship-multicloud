@@ -1,17 +1,30 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import "./login.css";
 import { api, type S } from "../../shared/api";
 import { Field, Notice, useAction } from "../../shared/ui";
 export function Login({
-  onLogin,
+  onLogin, expired = false,
 }: {
   onLogin: (session: S["Session"]) => void;
+  expired?: boolean;
 }) {
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
   const action = useAction();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const modal = dialog.current;
+    modal?.showModal();
+    return () => modal?.close();
+  }, []);
   return (
-    <div className="login">
-      <h1>Đăng nhập</h1>
+    <div className="workspace-login">
+      <iframe className="login-scenery" title="QuickShip" src="/landing.html" sandbox="allow-same-origin" aria-hidden="true" tabIndex={-1} />
+      <dialog ref={dialog} className="login-modal" aria-labelledby="login-title"
+        onCancel={e => { e.preventDefault(); window.location.assign("/"); }}>
+      <div className="login-top"><span>QuickShip Workspace</span><a href="/" aria-label="Đóng và về trang chủ">×</a></div>
+      <h1 id="login-title">Đăng nhập</h1>
+      {expired && <p role="status">Phiên đã hết hạn. Vui lòng đăng nhập lại.</p>}
       <section>
         <form
           onSubmit={(e) => {
@@ -50,6 +63,7 @@ export function Login({
           </button>
         </form>
       </section>
+      </dialog>
     </div>
   );
 }

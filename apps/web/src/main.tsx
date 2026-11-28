@@ -68,12 +68,7 @@ function App() {
   if (isTracking) screen = <Tracking key={path} code={path.slice(7)} />;
   else if (!session || path === "/login")
     screen = (
-      <>
-        {expired && (
-          <p role="status">Phiên đã hết hạn. Vui lòng đăng nhập lại.</p>
-        )}
-        <Login onLogin={login} />
-      </>
+      <Login onLogin={login} expired={expired} />
     );
   else if (role === "SENDER" && path === "/sender") screen = <Orders />;
   else if (role === "SENDER" && path === "/sender/new")

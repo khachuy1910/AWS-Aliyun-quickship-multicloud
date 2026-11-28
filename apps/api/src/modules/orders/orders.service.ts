@@ -131,7 +131,7 @@ export class OrdersService {
         trackingCode,
         feeVnd,
         createdAt: now.toISOString(),
-        trackingUrl: `/tracking/${trackingCode}`,
+        trackingUrl: new URL(`/track/${trackingCode}`, process.env.PUBLIC_APP_URL).href,
         ...(input.note ? { note: input.note.trim() } : {}),
       };
 

@@ -25,6 +25,11 @@ export const datetime = (v: string) =>
     timeStyle: "short",
   });
 export function navigate(path: string, replace = false) {
+  if (import.meta.env.PROD && /^\/track(?:\/|$)/.test(path)) {
+    if (replace) window.location.replace(path);
+    else window.location.assign(path);
+    return;
+  }
   history[replace ? "replaceState" : "pushState"](null, "", path);
   window.dispatchEvent(new Event("popstate"));
   window.scrollTo(0, 0);
