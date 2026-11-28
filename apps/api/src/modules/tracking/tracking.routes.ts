@@ -43,9 +43,9 @@ router.get(
       );
 
       const publicEvents = eventRows.map(r => ({
-        eventType: r.event_type,
-        orderStatus: r.order_status,
-        publicMessage: r.public_message,
+        type: r.event_type,
+        status: r.order_status,
+        message: r.public_message,
         createdAt: new Date(r.created_at).toISOString(),
       }));
 
