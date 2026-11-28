@@ -71,6 +71,114 @@
         }
       }
     },
+    "/api/v1/auth/register/email": {
+      "post": {
+        "operationId": "requestRegistrationEmail",
+        "summary": "Send sender registration verification code",
+        "description": "Allowed roles: public. Ownership/state rules: docs/03-domain.md.",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RegistrationChallenge"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error; see docs/05-api-integration.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [],
+        "x-milestone": "M0",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationEmail"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "registerSender",
+        "summary": "Create a verified sender and return their session",
+        "description": "Allowed roles: public. Ownership/state rules: docs/03-domain.md.",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error; see docs/05-api-integration.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [],
+        "x-milestone": "M0",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterSenderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "operationId": "getCurrentUser",
@@ -521,6 +629,15 @@
                 "RETURNED",
                 "CANCELLED"
               ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Match a tracking code or recipient name within the existing role scope.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
             }
           }
         ]
@@ -2205,6 +2322,78 @@
       }
     },
     "/internal/v1/documents": {
+      "get": {
+        "operationId": "signDocumentDownload",
+        "summary": "Issue a five-minute OSS link for a verified job and order",
+        "tags": [
+          "internal"
+        ],
+        "x-roles": [
+          "SERVICE"
+        ],
+        "x-milestone": "M0",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "servers": [
+          {
+            "url": "http://localhost:4000"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expiring download link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Download"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "renderDocument",
         "summary": "jobId/payloadHash replay-safe render",
@@ -3308,6 +3497,63 @@
           "page",
           "pageSize",
           "total"
+        ]
+      },
+      "RegistrationEmail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "RegistrationChallenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge"
+        ]
+      },
+      "RegisterSenderRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{8}$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "challenge",
+          "code",
+          "displayName",
+          "password"
         ]
       }
     }
