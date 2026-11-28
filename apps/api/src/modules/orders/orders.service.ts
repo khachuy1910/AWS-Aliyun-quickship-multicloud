@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { pool } from '../../database/pool.js';
 import { AppError } from '../../common/errors.js';
 import { canonicalJsonStringify } from '../../common/canonical-json.js';
+import { PUBLIC_EVENT_COLUMNS, toPublicEvent } from './public-event.js';
 import type { CreateOrderRequest, ListOrdersQuery, QuoteRequest } from './orders.schema.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type { RowDataPacket } from 'mysql2/promise';
@@ -324,26 +325,16 @@ export class OrdersService {
     // Check ownership first
     await this.getOrder(orderId, user);
 
+    // OrderTimeline theo OpenAPI: events là PublicEvent, không có actorId/internalNote (có thể chứa PII).
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT id, order_id, actor_id, event_type, order_status, public_message, internal_note, created_at
+      `SELECT ${PUBLIC_EVENT_COLUMNS}
        FROM tracking_events
        WHERE order_id = ?
        ORDER BY created_at ASC, id ASC;`,
       [orderId]
     );
 
-    const events = rows.map(r => ({
-      id: r.id,
-      orderId: r.order_id,
-      actorId: r.actor_id,
-      eventType: r.event_type,
-      orderStatus: r.order_status,
-      publicMessage: r.public_message,
-      internalNote: r.internal_note ?? undefined,
-      createdAt: new Date(r.created_at).toISOString(),
-    }));
-
-    return { orderId, events };
+    return { orderId, events: rows.map(toPublicEvent) };
   }
 
   async getDocumentJob(orderId: string, user: AuthUser): Promise<DocumentJobDto> {
