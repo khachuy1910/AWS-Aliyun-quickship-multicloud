@@ -6,7 +6,7 @@ Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng d�
 | QS-01 | DONE | P6 (An) | feat/p6-qs01-bootstrap -> intergration | Đã xanh CI, pass local 5 container và merge vào nhánh intergration |
 | QS-02 | IN_PROGRESS | P3 | local | Đã tạo baseline migration, runner checksum, seed dev, envelope/errors, JWT auth/ownership, user management, canonical JSON, idempotency helper. Chờ P6 runtime/Docker để test live DB |
 | QS-03 | IN_REVIEW | P1 (NKH) | P1-NKH | Login, role routes và thành phần dùng chung; xem docs/evidence/P1.md |
-| QS-04 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-04 | IN_PROGRESS | P5 + P6 | intergration | Dịch vụ phiếu có API nội bộ cấp link OSS V4 trong 5 phút theo cặp orderId/jobId; kiểm thử HTTP xác minh token, đúng đơn và thời hạn. Nghiệm thu trên ECS/điện thoại theo bản triển khai. |
 | QS-05 | IN_PROGRESS | P3 | local | Đã tạo modules orders (quote, create, list, detail, cancel), public tracking projection, document worker polling & mock fallback |
 | QS-06 | IN_PROGRESS | P6 (An) + P5 | feat/p6-qs06-aws-infra | Đã dựng cấu hình infra/aws/ và kiểm tra khô build image local; chưa tạo EC2 (chờ duyệt chi phí + QS-04/QS-05) |
 | QS-07 | IN_REVIEW | P1 (NKH) | P1-NKH | UI người gửi/tra cứu đã nối hợp đồng API; chờ QS-02/05/09 và kiểm thử thật với P3/P5 |

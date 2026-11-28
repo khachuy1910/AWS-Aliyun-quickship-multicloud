@@ -367,6 +367,31 @@ export class OrdersService {
     };
   }
 
+  async downloadDocument(orderId: string, user: AuthUser): Promise<{ url: string; expiresAt: string }> {
+    const job = await this.getDocumentJob(orderId, user);
+    if (job.status !== 'READY') throw AppError.stateConflict('Phiếu gửi hàng chưa sẵn sàng.');
+    const endpoint = process.env.DOCUMENT_SERVICE_URL;
+    const token = process.env.INTERNAL_SERVICE_TOKEN;
+    const unavailable = new AppError('DEPENDENCY_UNAVAILABLE', 'Chưa lấy được liên kết tải phiếu. Vui lòng thử lại.', 503);
+    if (!endpoint || !token) throw unavailable;
+    try {
+      const url = new URL(endpoint);
+      url.searchParams.set('orderId', job.orderId);
+      url.searchParams.set('jobId', job.id);
+      const response = await fetch(url, {
+        redirect: 'error', signal: AbortSignal.timeout(10000),
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      if (!response.ok) throw unavailable;
+      const { data } = await response.json();
+      if (typeof data?.url !== 'string' || new URL(data.url).protocol !== 'https:' ||
+          !(Date.parse(data.expiresAt) > Date.now())) throw unavailable;
+      return { url: data.url, expiresAt: data.expiresAt };
+    } catch {
+      throw unavailable;
+    }
+  }
+
   async retryDocument(orderId: string, user: AuthUser): Promise<DocumentJobDto> {
     await this.getOrder(orderId, user);
 

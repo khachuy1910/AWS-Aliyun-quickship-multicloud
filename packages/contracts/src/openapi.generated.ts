@@ -603,7 +603,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Issue a five-minute OSS link for a verified job and order */
+        get: operations["signDocumentDownload"];
         put?: never;
         /**
          * jobId/payloadHash replay-safe render
@@ -2066,6 +2067,40 @@ export interface operations {
                 };
             };
             /** @description Error; see docs/05-api-integration.md */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    signDocumentDownload: {
+        parameters: {
+            query: {
+                orderId: string;
+                jobId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expiring download link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Download"];
+                    };
+                };
+            };
+            /** @description Error */
             default: {
                 headers: {
                     [name: string]: unknown;

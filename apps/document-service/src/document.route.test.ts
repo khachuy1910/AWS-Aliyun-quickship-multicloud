@@ -109,6 +109,31 @@ describe("Document HTTP API", () => {
     });
   });
 
+  it("only signs an authenticated request for the stored order and job", async () => {
+    const signedKeys: string[] = [];
+    const signer = Object.assign(storage, {
+      async signPdfDownload(key: string, ttl: number) {
+        expect(ttl).toBe(300);
+        signedKeys.push(key);
+        return "https://storage.example.test/test.pdf";
+      }
+    });
+    const testApp = createDocumentApp({
+      serviceToken: token, documentService: new DocumentService(signer, publicAppUrl)
+    });
+    const ids = { jobId, orderId: snapshot.orderId };
+    await request(testApp).get(endpoint).query(ids).expect(401);
+    await request(testApp).get(endpoint).set("Authorization", `Bearer ${token}`).query(ids).expect(404);
+    await request(testApp).post(endpoint).set("Authorization", `Bearer ${token}`).send(makeBody()).expect(200);
+    await request(testApp).get(endpoint).set("Authorization", `Bearer ${token}`)
+      .query({ jobId, orderId: jobId }).expect(404);
+    expect(signedKeys).toEqual([]);
+    const res = await request(testApp).get(endpoint).set("Authorization", `Bearer ${token}`).query(ids).expect(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(Date.parse(res.body.data.expiresAt)).toBeGreaterThan(Date.now());
+    expect(signedKeys).toEqual([`documents/${ids.orderId}/${jobId}.pdf`]);
+  });
+
   it("renders and stores a PDF through HTTP", async () => {
     const res = await request(app)
       .post(endpoint)

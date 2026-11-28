@@ -27,6 +27,7 @@ export interface OssStorageConfig {
 }
 
 export interface OssObjectClient {
+  signGet?(key: string, expiresIn: number): Promise<string>;
   get(
     key: string
   ): Promise<{ content: unknown }>;
@@ -198,6 +199,11 @@ export class OssDocumentStorage
     );
   }
 
+  async signPdfDownload(objectKey: string, expiresIn: number): Promise<string> {
+    if (!this.client.signGet) throw new StorageError("Signing is unavailable");
+    return this.client.signGet(this.pdfKey(objectKey), expiresIn);
+  }
+
   async writePdfIfAbsent(
     objectKey: string,
     content: Buffer
@@ -237,6 +243,9 @@ export function createOssDocumentStorage(
   });
 
   return new OssDocumentStorage({
+    signGet: (key, expiresIn) => client.signatureUrlV4("GET", expiresIn, {
+      queries: { "response-content-disposition": 'attachment; filename="QuickShip-' + key.split("/")[1] + '.pdf"' }
+    }, key),
     get: async key => {
       const result = await client.get(key);
 

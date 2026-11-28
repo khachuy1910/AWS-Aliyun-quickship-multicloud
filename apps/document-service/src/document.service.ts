@@ -42,6 +42,20 @@ export class DocumentService {
     private readonly renderPdf = renderDocumentPdf
   ) {}
 
+  async download(orderId: string, jobId: string) {
+    const job = await this.storage.getJob(jobId);
+    if (!job || job.orderId !== orderId || job.objectKey !== `documents/${orderId}/${jobId}.pdf`) {
+      throw new DocumentServiceError(404, "NOT_FOUND", "Document not found");
+    }
+    if (!this.storage.signPdfDownload) {
+      throw new DocumentServiceError(503, "DEPENDENCY_UNAVAILABLE", "PDF signing is unavailable");
+    }
+    const ttlSeconds = 300;
+    const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+    const url = await this.storage.signPdfDownload(job.objectKey, ttlSeconds);
+    return { url, expiresAt };
+  }
+
   async render(
     request: RenderDocumentRequest
   ): Promise<RenderedDocument> {

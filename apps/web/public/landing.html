@@ -328,7 +328,7 @@ async function login(form) {
   const result = await request('auth/login',{email:form.get('email'),password:form.get('password')});
   session = result.data;
 }
-function show(which, initialCode = '') {
+function show(which, initialCode = '', order = null) {
   const version = ++revision;
   if (!dialog.open) {
     opener=document.activeElement;
@@ -336,6 +336,49 @@ function show(which, initialCode = '') {
     document.body.style.overflow='hidden';
   }
   const notice='<p role="status" id="workspace-status"></p>';
+  if (which === 'receipt' && order) {
+    const path='orders/'+encodeURIComponent(order.id)+'/document';
+    const active=()=>dialog.open && revision===version && Boolean(session);
+    render(heading('Phiếu gửi hàng')+'<p>Mã vận đơn: <strong>'+escapeHtml(order.trackingCode)+'</strong></p>'+
+      '<div class="actionrow"><a target="_blank" rel="noopener" href="/track/'+encodeURIComponent(order.trackingCode)+'">Tra cứu vận đơn</a>'+
+      '<button id="pdf-download" class="pill dark" disabled>Tải phiếu PDF</button></div>'+notice+
+      '<button id="pdf-refresh" hidden>Kiểm tra lại</button>'+button('Về danh sách đơn','manifest'));
+    const status=$('#workspace-status'), download=$('#pdf-download'), refresh=$('#pdf-refresh');
+    async function check() {
+      if (!active()) return;
+      refresh.hidden=true;
+      try {
+        const job=(await request(path)).data;
+        if (!active()) return;
+        download.disabled=job.status!=='READY';
+        if (job.status==='READY') { status.textContent='Phiếu đã sẵn sàng.'; return; }
+        if (job.status==='FAILED') { status.textContent='Chưa tạo được phiếu.'; refresh.textContent='Tạo lại phiếu'; refresh.hidden=false; return; }
+        status.textContent='Đang tạo phiếu PDF…';
+        setTimeout(check,3000);
+      } catch (error) { if (dialog.open && revision===version) {status.textContent=error.message; refresh.textContent='Kiểm tra lại'; refresh.hidden=false;} }
+    }
+    refresh.onclick=async ()=>{
+      refresh.disabled=true;
+      try {
+        if (refresh.textContent==='Tạo lại phiếu') await request(path+'/retry',{},crypto.randomUUID());
+        await check();
+      } catch(error) {status.textContent=error.message;}
+      finally {refresh.disabled=false;}
+    };
+    download.onclick=async ()=>{
+      download.disabled=true;
+      try {
+        const {data}=await request(path+'/download');
+        const link=new URL(data.url);
+        if (link.protocol!=='https:') throw new Error('Liên kết tải không hợp lệ.');
+        if (active()) location.assign(link.href);
+      } catch(error) {status.textContent=error.message;}
+      finally {download.disabled=false;}
+    };
+    status.textContent='Đang kiểm tra phiếu…';
+    check();
+    return;
+  }
   if (which === 'track') {
     render(heading('Tra cứu vận đơn')+'<form>'+field('code','Mã vận đơn')+
       '<button class="pill dark">Tra cứu →</button></form>'+notice+'<div id="tracking-result"></div>');
@@ -383,8 +426,7 @@ function show(which, initialCode = '') {
       const payload=Object.fromEntries(['pickupAddress','deliveryAddress','pickupContactName','recipientName','pickupPhone','recipientPhone'].map(name=>[name,data.get(name)]));
       payload.weightGram=Number(data.get('weightGram'));
       const result=await request('orders',payload,key);
-      show('manifest');
-      $('#workspace-status').textContent='Shipment created: '+result.data.trackingCode;
+      show('receipt','',result.data);
     });
     return;
   }
@@ -396,7 +438,8 @@ function show(which, initialCode = '') {
   function list() {
     const query=$('#filter').value.toLowerCase();
     $('#results').innerHTML=orders.filter(row=>[row.trackingCode,row.pickupAddress,row.deliveryAddress,row.status].join(' ').toLowerCase().includes(query)).map(row=>
-      '<li><a href="/track/'+encodeURIComponent(row.trackingCode)+'"><b>'+escapeHtml(row.pickupAddress)+' → '+escapeHtml(row.deliveryAddress)+'</b><small>'+escapeHtml(row.trackingCode)+'</small><span class="tag">'+escapeHtml(row.status)+'</span></a></li>').join('') || '<li>No matching shipments.</li>';
+      '<li><a href="/track/'+encodeURIComponent(row.trackingCode)+'"><b>'+escapeHtml(row.pickupAddress)+' → '+escapeHtml(row.deliveryAddress)+'</b><small>'+escapeHtml(row.trackingCode)+'</small><span class="tag">'+escapeHtml(row.status)+'</span></a>'+
+      '<button type="button" class="plain" data-receipt="'+escapeHtml(row.id)+'">Phiếu gửi hàng</button></li>').join('') || '<li>No matching shipments.</li>';
   }
   $('#filter').oninput=list;
   request('orders?pageSize=100').then(result=>{
@@ -415,6 +458,8 @@ function bindForm(submit) {
   };
 }
 view.addEventListener('click',event=>{
+  const receipt=event.target.closest('[data-receipt]');
+  if(receipt){const order=orders.find(row=>row.id===receipt.dataset.receipt);if(order)show('receipt','',order);return;}
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(action==='logout'){session=null;orders=[];show('manifest');}
   else if(action)show(action);

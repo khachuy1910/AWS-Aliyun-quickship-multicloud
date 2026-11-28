@@ -84,6 +84,16 @@ export class OrdersController {
       return next(error);
     }
   }
+
+  async downloadDocument(req: Request<{ orderId: string }>, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) throw AppError.unauthenticated();
+      res.set('Cache-Control', 'no-store');
+      return sendSuccess(res, await ordersService.downloadDocument(req.params.orderId, req.user), 200);
+    } catch (error) {
+      return next(error);
+    }
+  }
 }
 
 export const ordersController = new OrdersController();

@@ -5,6 +5,7 @@ import {
 } from "express";
 
 import { isValidServiceToken } from "./auth.js";
+import { z } from "zod";
 
 import {
   renderDocumentRequestSchema
@@ -39,6 +40,24 @@ export function createDocumentRouter(
   options: DocumentRouteOptions
 ): Router {
   const router = Router();
+
+  router.get("/documents", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!isValidServiceToken(req.header("authorization"), options.serviceToken)) {
+      return sendError(res, 401, "UNAUTHENTICATED", "Invalid service token");
+    }
+    const parsed = z.strictObject({ orderId: z.uuidv4(), jobId: z.uuidv4() }).safeParse(req.query);
+    if (!parsed.success) return sendError(res, 400, "VALIDATION_ERROR", "Invalid document IDs");
+    if (!options.documentService) return sendError(res, 503, "DEPENDENCY_UNAVAILABLE", "Service unavailable");
+    try {
+      const { orderId, jobId } = parsed.data;
+      const link = await options.documentService.download(orderId.toLowerCase(), jobId.toLowerCase());
+      res.json({ data: link });
+    } catch (error) {
+      if (error instanceof DocumentServiceError) return sendError(res, error.statusCode, error.code, error.message);
+      sendError(res, 503, "DEPENDENCY_UNAVAILABLE", "Unable to issue download link");
+    }
+  });
 
   router.post("/documents", async (req, res) => {
     if (

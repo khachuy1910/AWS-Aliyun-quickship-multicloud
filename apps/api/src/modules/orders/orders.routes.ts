@@ -82,4 +82,9 @@ router.post<{ orderId: string }>(
   (req, res, next) => ordersController.retryDocument(req, res, next)
 );
 
+router.get<{ orderId: string }>('/:orderId/document/download', requireAuth,
+  requireRole('SENDER', 'DRIVER', 'DISPATCHER', 'ADMIN'), validateParams(OrderIdParamSchema),
+  (req, res, next) => ordersController.downloadDocument(req, res, next)
+);
+
 export const ordersRouter = router;

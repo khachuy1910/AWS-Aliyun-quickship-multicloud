@@ -7,6 +7,7 @@ export interface DocumentJobMetadata {
 }
 
 export interface DocumentStorage {
+  signPdfDownload?(objectKey: string, expiresIn: number): Promise<string>;
   getJob(
     jobId: string
   ): Promise<DocumentJobMetadata | null>;
