@@ -17,7 +17,6 @@
 .sender-app h1, .sender-app h2, .sender-app h3 { color: var(--ink); }
 .sender-app h1 { margin: 12px 0 24px; font: 500 clamp(36px, 4.5vw, 52px)/1.12 Cambria, Georgia, serif; letter-spacing: -.045em; }
 .sender-app h2 { font-size: 21px; letter-spacing: -.025em; }
-.sender-app .page-head { margin-bottom: 30px; }
 .sender-app .primary { background: #155c85; border-color: #155c85; color: white; }
 .sender-app .primary:hover:not(:disabled) { background: #104568; }
 .sender-app button, .sender-app .button, .sender-app input, .sender-app select { min-height: 44px; border-radius: 6px; }
@@ -65,7 +64,6 @@
   .sender-app .bar { min-height: 56px; }
   .sender-app nav { gap: 14px; }
   .sender-app .sheet, .detail-page > section { padding: 20px 16px; }
-  .sender-app .page-head { align-items: flex-start; gap: 16px; margin-bottom: 20px; }
   .order-tools { grid-template-columns: 1fr; gap: 12px; }
   .sender-app .queue-tabs { gap: 2px; }
   .sender-app .queue-tabs button { padding-inline: 9px; }

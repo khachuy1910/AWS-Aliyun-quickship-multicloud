@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useEffect, useState } from "react";
 import {
   api,
@@ -374,7 +375,7 @@ export function DriverOrderDetail({
   return (
     <>
       <Link href="/driver">← Nhiệm vụ của tôi</Link>
-      <h1>Chi tiết nhiệm vụ giao hàng</h1>
+      <SeascapeHeading scene="swell" title="Chi tiết nhiệm vụ giao hàng" />
       {!completedOrder && order.error && (
         <Notice message={order.error} retry={refresh} />
       )}

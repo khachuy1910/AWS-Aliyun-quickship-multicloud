@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useState } from "react";
 import { Badge, datetime, Field, navigate, Notice, Timeline, useResource } from "../../shared/ui";
 import type { S } from "../../shared/api";
@@ -7,7 +8,7 @@ export function Tracking({ code = "" }: { code?: string }) {
   const [input, setInput] = useState(code);
   const [invalid, setInvalid] = useState(false);
   return <div className="tracking-page">
-    <h1>Tra cứu vận đơn</h1>
+    <SeascapeHeading scene="lighthouse" title="Tra cứu vận đơn" />
     <section className="sheet">
       <form className="lookup-form" onSubmit={e => {
         e.preventDefault();

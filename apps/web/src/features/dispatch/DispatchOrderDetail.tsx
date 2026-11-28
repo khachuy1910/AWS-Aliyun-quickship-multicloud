@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useEffect, useState } from "react";
 import { api, download, errorText, proofImage, type S } from "../../shared/api";
 import {
@@ -207,7 +208,7 @@ export function DispatchOrderDetail({ id }: { id: string }) {
   return (
     <>
       <Link href="/dispatch">← Danh sách vận đơn</Link>
-      <h1>Điều phối vận đơn</h1>
+      <SeascapeHeading scene="harbor" title="Điều phối vận đơn" />
       {order.error && <Notice message={order.error} retry={refresh} />}
       {drivers.error && (
         <Notice message={drivers.error} retry={drivers.refresh} />

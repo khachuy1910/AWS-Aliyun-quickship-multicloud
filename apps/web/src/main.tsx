@@ -1,5 +1,6 @@
 import { StrictMode, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import { HomePage } from "./features/HomePage";
 import { Register } from "./features/auth/Register";
 import { Login } from "./features/auth/Login";
 import { Tracking } from "./features/tracking/Tracking";
@@ -60,8 +61,8 @@ function App() {
   const next = new URLSearchParams(location.search).get("next") || "";
   const authQuery = senderTarget.test(next) ? "?next=" + encodeURIComponent(next) : "";
   useEffect(() => {
-    if (path === "/" || (authPage && role)) navigate(homePath, true);
-    else if (!role && !isTracking && !authPage) {
+    if (authPage && role) navigate(homePath, true);
+    else if (path !== "/" && !role && !isTracking && !authPage) {
       const destination = path !== "/sender" && senderTarget.test(path) ? "?next=" + encodeURIComponent(path) : "";
       navigate("/login" + destination, true);
     }
@@ -73,6 +74,7 @@ function App() {
     setExpired(false);
     navigate(s.user.role === "SENDER" && senderTarget.test(next) ? next : home[s.user.role], true);
   }
+  if (path === "/") return <HomePage workspace={role ? homePath : undefined} />;
   let screen;
   if (isTracking) screen = <Tracking key={path} code={path.slice(7)} />;
   else if (registering && !session) screen = <Register onLogin={login} loginHref={"/login" + authQuery} />;
@@ -124,7 +126,7 @@ function App() {
     <div className={isTracking || registering || role === 'SENDER' ? 'sender-app' : undefined}>
       <header>
         <div className="bar">
-          {session ? <Link href={homePath} className="brand">{brand}</Link> : <a href="/" className="brand">{brand}</a>}
+          <Link href="/" className="brand" aria-label="QuickShip · Trang chủ">{brand}</Link>
           <nav aria-label="Điều hướng chính">
             {role === "SENDER" && (
               <Link href="/sender" aria-current={path.startsWith("/sender") ? "location" : undefined}>Đơn của tôi</Link>

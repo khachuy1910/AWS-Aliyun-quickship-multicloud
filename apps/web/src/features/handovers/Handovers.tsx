@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useEffect, useState } from "react";
 import { ApiError, api, errorText, type S } from "../../shared/api";
 import {
@@ -247,7 +248,7 @@ export function DriverHandoversPage({ userId }: { userId: string }) {
           Bàn giao đơn hàng
         </Link>
       </nav>
-      <h1>Bàn giao đơn hàng</h1>
+      <SeascapeHeading scene="swell" title="Bàn giao đơn hàng" />
       {handovers.error && (
         <Notice message={handovers.error} retry={handovers.refresh} />
       )}
@@ -691,7 +692,7 @@ export function DispatchHandoversPage() {
           Sự cố &amp; Bàn giao
         </Link>
       </nav>
-      <h1>Sự cố &amp; Bàn giao đơn hàng</h1>
+      <SeascapeHeading scene="harbor" title="Sự cố &amp; Bàn giao đơn hàng" />
 
       {issued && (
         <OneTimeCodeBanner

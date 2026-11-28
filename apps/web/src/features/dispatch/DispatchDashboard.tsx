@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useState } from "react";
 import { type S } from "../../shared/api";
 import {
@@ -48,9 +49,7 @@ export function DispatchDashboard() {
           {openIncidentCount > 0 ? ` (${openIncidentCount} sự cố mở)` : ""}
         </Link>
       </nav>
-      <div className="section-head">
-        <h1>Điều phối giao hàng</h1>
-      </div>
+      <SeascapeHeading scene="harbor" title="Điều phối giao hàng" />
       <section className="order-register">
         <label>
           Lọc trạng thái

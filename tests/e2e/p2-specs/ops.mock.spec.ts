@@ -400,3 +400,48 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
   await dispatchCtx.close();
   await driver2Ctx.close();
 });
+
+for (const [account, workspace] of [
+  ["sender", "/sender"],
+  ["driver", "/driver"],
+  ["dispatch", "/dispatch"],
+  ["admin", "/dispatch"],
+]) {
+  test(`Logo mở trang chủ và giữ phiên của ${account}`, async ({ page }) => {
+    await login(page, account);
+    await expect(page).toHaveURL(workspace);
+    const logo = page.getByRole("link", { name: "QuickShip · Trang chủ" });
+    await logo.click();
+    await expect(page).toHaveURL("/");
+    const home = page.frameLocator('iframe[title="Trang chủ QuickShip"]');
+    await expect(home.getByRole("heading", { name: "Quản lý giao hàng" })).toBeVisible();
+    await expect(home.locator("a[href='/register']")).toHaveCount(0);
+    await expect(home.locator("#review-open")).toHaveAttribute("href", workspace);
+    await expect(home.locator(".cta a")).toHaveAttribute("href", account === "sender" ? "/sender/new" : workspace);
+
+    await home.getByRole("tab", { name: "Automation" }).click();
+    await expect(home.locator("#panel-action")).toHaveAttribute("href", workspace);
+    await home.locator("#panel-action").click();
+    await expect(page).toHaveURL(workspace);
+    await expect(page.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await home.locator("#panel-action").click();
+    await expect(page).toHaveURL("/track");
+    await expect(page.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+    await logo.click();
+    await home.locator("#workspace-link").click();
+    await expect(page).toHaveURL(workspace);
+  });
+}
+
+test("Khách trở về trang chủ từ tra cứu để đăng ký", async ({ page }) => {
+  await page.goto("/track");
+  await page.getByRole("link", { name: "QuickShip · Trang chủ" }).click();
+  await expect(page).toHaveURL("/");
+  await page.frameLocator('iframe[title="Trang chủ QuickShip"]')
+    .getByRole("link", { name: "Đăng ký gửi hàng" }).click();
+  await expect(page).toHaveURL("/register");
+  await expect(page.getByRole("heading", { name: "Đăng ký gửi hàng" })).toBeVisible();
+});

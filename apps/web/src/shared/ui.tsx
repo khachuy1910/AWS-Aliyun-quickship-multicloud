@@ -35,6 +35,9 @@ function subscribe(fn: () => void) {
 }
 export const usePath = () =>
   useSyncExternalStore(subscribe, () => location.pathname);
+export function isPlainClick(event: Pick<MouseEvent, "button" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">) {
+  return event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
 export function Link({
   href,
   children,
@@ -45,13 +48,7 @@ export function Link({
       {...props}
       href={href}
       onClick={(e) => {
-        if (
-          !e.ctrlKey &&
-          !e.metaKey &&
-          !e.shiftKey &&
-          !e.altKey &&
-          e.button === 0
-        ) {
+        if (isPlainClick(e)) {
           e.preventDefault();
           navigate(href);
         }

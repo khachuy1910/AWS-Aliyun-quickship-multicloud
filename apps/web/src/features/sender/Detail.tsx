@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useEffect, useState } from "react";
 import { api, download, errorText, proofImage, type S } from "../../shared/api";
 import {
@@ -166,7 +167,7 @@ export function Detail({ id }: { id: string }) {
   return (
     <div className="task-page detail-page">
       <Link href="/sender">← Đơn của tôi</Link>
-      <h1>Chi tiết vận đơn</h1>
+      <SeascapeHeading scene="swell" title="Chi tiết vận đơn" />
       {order.error && <Notice message={order.error} retry={refresh} />}
       {o ? (
         <>

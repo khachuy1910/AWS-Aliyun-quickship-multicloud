@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useState } from "react";
 import { type S } from "../../shared/api";
 import {
@@ -37,9 +38,7 @@ export function DriverTasks({
         </Link>
         <Link href="/driver/handovers">Bàn giao đơn hàng</Link>
       </nav>
-      <div className="section-head">
-        <h1>Nhiệm vụ tài xế</h1>
-      </div>
+      <SeascapeHeading scene="swell" title="Nhiệm vụ tài xế" />
       {!ready && (
         <p className="status-note" role="status">
           Bạn đang ở trạng thái <strong>Tạm ngưng nhận đơn</strong> trên phiên

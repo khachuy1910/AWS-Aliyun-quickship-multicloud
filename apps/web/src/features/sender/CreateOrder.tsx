@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useEffect, useRef, useState } from "react";
 import { api, errorText, type S } from "../../shared/api";
 import { Field, Link, money, navigate, Notice, useAction } from "../../shared/ui";
@@ -41,7 +42,7 @@ export function CreateOrder() {
 
   return <div className="task-page">
     <Link href="/sender">← Đơn của tôi</Link>
-    <h1>Tạo đơn hàng</h1>
+    <SeascapeHeading scene="swell" title="Tạo đơn hàng" />
     <ol className="stepper" aria-label="Các bước tạo đơn">{steps.map((label, i) =>
       <li key={label} aria-current={step === i ? "step" : undefined} data-complete={step > i}>
         <span>{i + 1}</span>{label}</li>)}</ol>

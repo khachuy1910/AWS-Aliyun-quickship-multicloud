@@ -1,3 +1,4 @@
+import { SeascapeHeading } from "../../shared/SeascapeHeading";
 import { useState } from "react";
 import type { S } from "../../shared/api";
 import { Badge, datetime, Link, money, Notice, statusLabels, Table, useResource } from "../../shared/ui";
@@ -23,10 +24,9 @@ export function Orders() {
     setPage(1);
   }
   return <>
-    <div className="section-head page-head">
-      <h1>Không gian người gửi</h1>
+    <SeascapeHeading scene="swell" title="Không gian người gửi">
       <Link className="button primary" href="/sender/new">+ Tạo đơn hàng</Link>
-    </div>
+    </SeascapeHeading>
     <section className="sheet order-register">
       <div className="section-head"><h2>Đơn của tôi</h2>{meta && <small>{meta.total} đơn</small>}</div>
       <div className="queue-tabs" aria-label="Lọc nhanh">
