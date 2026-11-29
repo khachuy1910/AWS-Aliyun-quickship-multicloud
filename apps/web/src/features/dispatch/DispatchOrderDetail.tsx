@@ -9,6 +9,7 @@ import {
   Notice,
   Timeline,
   useAction,
+  useCollection,
   useResource,
 } from "../../shared/ui";
 import { OrderIncidentHandoverBox } from "../handovers/Handovers";
@@ -164,7 +165,7 @@ export function DispatchOrderDetail({ id }: { id: string }) {
   const path = "/orders/" + encodeURIComponent(id),
     order = useResource<S["Order"]>(path, true),
     timeline = useResource<S["OrderTimeline"]>(path + "/timeline", true),
-    drivers = useResource<S["User"][]>("/drivers?page=1&pageSize=100", true);
+    drivers = useCollection<S["User"]>("/drivers");
 
   const [selectedDriver, setSelectedDriver] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false),

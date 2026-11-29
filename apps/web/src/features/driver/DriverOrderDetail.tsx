@@ -181,7 +181,7 @@ function InTransitDeliveryBox({
   }, [file]);
 
   const savedProof = uploadedProof || proofs.value?.data[0] || null;
-  const activeProofId = file ? uploadedProof?.id || "" : savedProof?.id || "";
+  const activeProofId = fileError ? "" : file ? uploadedProof?.id || "" : savedProof?.id || "";
 
   async function handleUpload() {
     if (!file || uploading) return;
@@ -242,6 +242,7 @@ function InTransitDeliveryBox({
               alt="Xem trước ảnh bằng chứng"
             />
           )}
+          {proofs.error && <Notice message={proofs.error} retry={proofs.refresh} />}
           {fileError && <Notice message={fileError} />}
           {file && !uploadedProof && (
             <button

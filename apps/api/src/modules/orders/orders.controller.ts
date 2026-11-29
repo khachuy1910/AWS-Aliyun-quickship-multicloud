@@ -1,3 +1,4 @@
+import { sendIdempotentMutation } from '../delivery/http.js';
 import type { Request, Response, NextFunction } from 'express';
 import { ListOrdersQuerySchema } from './orders.schema.js';
 import { ordersService } from './orders.service.js';
@@ -17,8 +18,8 @@ export class OrdersController {
   async createOrder(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
-      const order = await ordersService.createOrder(req.body, req.user);
-      return sendSuccess(res, order, 201);
+      await sendIdempotentMutation(req, res, req.body, 201,
+        (conn, actor) => ordersService.createOrder(req.body, actor, conn), { event: 'order.create', ids: {} });
     } catch (error) {
       return next(error);
     }
@@ -48,8 +49,10 @@ export class OrdersController {
   async cancelOrder(req: Request<{ orderId: string }>,  res: Response, next: NextFunction) {
     try {
       if (!req.user) throw AppError.unauthenticated();
-      const cancelledOrder = await ordersService.cancelOrder(req.params.orderId, req.user);
-      return sendSuccess(res, cancelledOrder, 200);
+      const { orderId } = req.params;
+      await sendIdempotentMutation(req, res, req.body, 200,
+        (conn, actor) => ordersService.cancelOrder(orderId, actor, req.body.reason, conn),
+        { event: 'order.cancel', ids: { orderId } });
     } catch (error) {
       return next(error);
     }

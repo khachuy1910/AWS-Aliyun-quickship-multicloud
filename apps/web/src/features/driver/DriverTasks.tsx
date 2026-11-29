@@ -41,10 +41,7 @@ export function DriverTasks({
       <SeascapeHeading scene="swell" title="Nhiệm vụ tài xế" />
       {!ready && (
         <p className="status-note" role="status">
-          Bạn đang ở trạng thái <strong>Tạm ngưng nhận đơn</strong> trên phiên
-          làm việc này. Các đơn đã nhận vẫn cần xử lý bình thường. (Đồng bộ
-          trạng thái rảnh/bận lên máy chủ cho Điều phối thuộc phạm vi mở rộng
-          hợp đồng M2).
+          Bạn đã đánh dấu <strong>Tạm ngưng nhận đơn</strong> cho phiên này. Điều phối vẫn có thể phân công đơn cho bạn.
         </p>
       )}
       <DriverHandoverAlert userId={userId} />

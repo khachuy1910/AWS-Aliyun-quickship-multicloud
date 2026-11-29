@@ -419,7 +419,7 @@ for (const [account, workspace] of [
     await expect(home.locator("#review-open")).toHaveAttribute("href", workspace);
     await expect(home.locator(".cta a")).toHaveAttribute("href", account === "sender" ? "/sender/new" : workspace);
 
-    await home.getByRole("tab", { name: "Automation" }).click();
+    await home.getByRole("tab", { name: "Bàn giao", exact: true }).click();
     await expect(home.locator("#panel-action")).toHaveAttribute("href", workspace);
     await home.locator("#panel-action").click();
     await expect(page).toHaveURL(workspace);
@@ -444,4 +444,28 @@ test("Khách trở về trang chủ từ tra cứu để đăng ký", async ({ p
     .getByRole("link", { name: "Đăng ký gửi hàng" }).click();
   await expect(page).toHaveURL("/register");
   await expect(page.getByRole("heading", { name: "Đăng ký gửi hàng" })).toBeVisible();
+});
+
+test("Mở liên kết bàn giao sau khi đăng nhập đúng vai trò", async ({ page }) => {
+  await page.goto("/driver/handovers");
+  await page.getByLabel("Email", { exact: true }).fill("driver@demo.test");
+  await page.getByLabel("Mật khẩu").fill("quickship-demo");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page).toHaveURL("/driver/handovers");
+});
+
+test("Điều phối thấy sự cố mở trên trang dữ liệu tiếp theo", async ({ page }) => {
+  const incident = (index: number, status: string) => ({
+    id: "incident-" + index, orderId: "order-" + index, reportedBy: "driver",
+    reason: "Sự cố " + index, status, createdAt: "2026-11-29T00:00:00Z"
+  });
+  await page.route("**/api/v1/incidents?**", route => {
+    const url = new URL(route.request().url());
+    const number = Number(url.searchParams.get("page"));
+    const data = number === 1 ? Array.from({ length: 100 }, (_, i) => incident(i, "RESOLVED")) : [incident(101, "OPEN")];
+    return route.fulfill({ json: { data, meta: { page: number, pageSize: 100, total: 101 } } });
+  });
+  await login(page, "dispatch");
+  await page.getByRole("link", { name: /1 sự cố mở/ }).click();
+  await expect(page.getByText("Lý do: Sự cố 101", { exact: true })).toBeVisible();
 });

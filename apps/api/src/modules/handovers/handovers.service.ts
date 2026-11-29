@@ -121,7 +121,7 @@ function notPendingError(status: HandoverStatus): DeliveryError {
     PENDING: "Yêu cầu bàn giao đang chờ xác nhận.",
     CONFIRMED: "Yêu cầu bàn giao đã được xác nhận.",
     EXPIRED: "Mã bàn giao đã hết hạn. Vui lòng liên hệ điều phối viên để tạo yêu cầu mới.",
-    LOCKED: "Yêu cầu bàn giao đã bị khóa do nhập sai mã quá 5 lần.",
+    LOCKED: "Yêu cầu bàn giao đã bị khóa do nhập sai mã 5 lần.",
     CANCELLED: "Yêu cầu bàn giao đã bị hủy."
   };
   return new DeliveryError("STATE_CONFLICT", messages[status], { reason: `HANDOVER_${status}`, status });

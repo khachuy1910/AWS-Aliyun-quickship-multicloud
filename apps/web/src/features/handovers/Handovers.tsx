@@ -6,7 +6,7 @@ import {
   Link,
   Notice,
   useAction,
-  useResource,
+  useCollection,
 } from "../../shared/ui";
 import { incidentStatusLabels } from "../incidents/Incidents";
 
@@ -79,10 +79,7 @@ function OneTimeCodeBanner({
 }
 
 export function DriverHandoverAlert({ userId }: { userId: string }) {
-  const handovers = useResource<S["Handover"][]>(
-    "/handovers?page=1&pageSize=20",
-    true,
-  );
+  const handovers = useCollection<S["Handover"]>("/handovers");
   const pending = (handovers.value?.data || []).filter(
     (h) => h.status === "PENDING",
   );
@@ -139,7 +136,7 @@ function IncomingHandoverCard({
         <Notice message="Mã bàn giao đã hết hạn (quá 15 phút). Vui lòng báo điều phối viên tạo yêu cầu bàn giao mới." />
       )}
       {effectiveStatus === "LOCKED" && (
-        <Notice message="Yêu cầu bàn giao đã bị khóa do nhập sai mã quá 5 lần. Vui lòng báo điều phối viên tạo yêu cầu mới." />
+        <Notice message="Yêu cầu bàn giao đã bị khóa do nhập sai mã 5 lần. Vui lòng báo điều phối viên tạo yêu cầu mới." />
       )}
       {effectiveStatus === "CANCELLED" && (
         <p>Yêu cầu bàn giao này đã bị điều phối viên hủy.</p>
@@ -217,10 +214,7 @@ function IncomingHandoverCard({
 }
 
 export function DriverHandoversPage({ userId }: { userId: string }) {
-  const handovers = useResource<S["Handover"][]>(
-    "/handovers?page=1&pageSize=20",
-    true,
-  );
+  const handovers = useCollection<S["Handover"]>("/handovers");
   const [confirmedItems, setConfirmedItems] = useState<S["Handover"][]>([]),
     [lastFailure, setLastFailure] = useState<{
       id: string;
@@ -426,14 +420,8 @@ export function OrderIncidentHandoverBox({
   drivers: S["User"][];
   onChanged: () => void;
 }) {
-  const incidents = useResource<S["Incident"][]>(
-      "/incidents?page=1&pageSize=50",
-      true,
-    ),
-    handovers = useResource<S["Handover"][]>(
-      "/handovers?page=1&pageSize=50",
-      true,
-    );
+  const incidents = useCollection<S["Incident"]>("/incidents"),
+    handovers = useCollection<S["Handover"]>("/handovers");
   const [toDriverId, setToDriverId] = useState(""),
     [issued, setIssued] = useState<S["CreatedHandover"] | null>(null);
   const createAction = useAction();
@@ -468,7 +456,7 @@ export function OrderIncidentHandoverBox({
   const driverName = (id: string) =>
     drivers.find((d) => d.id === id)?.displayName || id.slice(0, 8);
 
-  if (!orderIncidents.length && !orderHandovers.length && !issued) return null;
+  if (!orderIncidents.length && !orderHandovers.length && !issued && !incidents.error && !handovers.error) return null;
 
   const refreshAll = () => {
     incidents.refresh();
@@ -479,6 +467,8 @@ export function OrderIncidentHandoverBox({
   return (
     <section>
       <h2>Sự cố &amp; Bàn giao trên đường</h2>
+      {incidents.error && <Notice message={incidents.error} retry={incidents.refresh} />}
+      {handovers.error && <Notice message={handovers.error} retry={handovers.refresh} />}
       {issued && (
         <OneTimeCodeBanner
           created={issued}
@@ -498,7 +488,7 @@ export function OrderIncidentHandoverBox({
             {datetime(openIncident.createdAt)}
           </small>
 
-          {!activeHandover && (
+          {handovers.value && !handovers.error && !activeHandover && (
             <>
               {candidates.length ? (
                 <form
@@ -650,7 +640,7 @@ function IncidentCreateHandoverForm({
           ))}
         </select>
       </label>
-      <button className="primary" disabled={action.busy || !toDriverId}>
+      <button className="primary" disabled={action.busy || !candidates.some(driver => driver.id === toDriverId)}>
         {action.busy ? "Đang cấp mã…" : "Tạo bàn giao & cấp mã 6 số"}
       </button>
       {action.error && <Notice message={action.error} />}
@@ -659,15 +649,9 @@ function IncidentCreateHandoverForm({
 }
 
 export function DispatchHandoversPage() {
-  const incidents = useResource<S["Incident"][]>(
-      "/incidents?page=1&pageSize=20",
-      true,
-    ),
-    handovers = useResource<S["Handover"][]>(
-      "/handovers?page=1&pageSize=20",
-      true,
-    ),
-    drivers = useResource<S["User"][]>("/drivers?page=1&pageSize=100", true);
+  const incidents = useCollection<S["Incident"]>("/incidents"),
+    handovers = useCollection<S["Handover"]>("/handovers"),
+    drivers = useCollection<S["User"]>("/drivers");
   const [issued, setIssued] = useState<S["CreatedHandover"] | null>(null);
 
   const handoverRows = handovers.value?.data || [];
@@ -709,6 +693,7 @@ export function DispatchHandoversPage() {
         <Notice message={handovers.error} retry={handovers.refresh} />
       )}
 
+      {drivers.error && <Notice message={drivers.error} retry={drivers.refresh} />}
       <section>
         <h2>Sự cố tài xế báo cáo</h2>
         {incidents.value ? (
@@ -737,7 +722,7 @@ export function DispatchHandoversPage() {
                       Báo bởi {driverName(inc.reportedBy)} ·{" "}
                       {datetime(inc.createdAt)}
                     </small>
-                    {inc.status === "OPEN" && !pendingHandover && (
+                    {inc.status === "OPEN" && handovers.value && !handovers.error && !pendingHandover && (
                       <IncidentCreateHandoverForm
                         incident={inc}
                         candidates={candidates}
