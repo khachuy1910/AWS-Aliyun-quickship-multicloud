@@ -6,7 +6,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   jwt: {
     secret: process.env.JWT_SECRET || 'dev_quickship_jwt_secret_key_baseline_p3_32bytes',
-    expiresInSeconds: 3600, // 60 minutes
+    expiresInSeconds: 8 * 60 * 60,
   },
   db: {
     host: process.env.DB_HOST || 'localhost',

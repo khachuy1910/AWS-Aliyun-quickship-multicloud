@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import { createApiApp } from '../../app.js';
 import { usersService } from '../users/users.service.js';
 import { verifiedEmail } from './registration.js';
@@ -29,7 +30,9 @@ it('creates only a sender after verifying the mailed code', async () => {
   const response = await register().send(body).expect(201);
   expect(create).toHaveBeenCalledWith({ email, displayName: 'Shop', password: body.password, role: 'SENDER' });
   expect(response.body.data.user).toEqual(user);
-  expect(response.body.data.accessToken).toBeTruthy();
+  const claims = jwt.decode(response.body.data.accessToken) as jwt.JwtPayload;
+  expect(response.body.data.expiresIn).toBe(8 * 3600);
+  expect(claims.exp! - claims.iat!).toBe(response.body.data.expiresIn);
   vi.useFakeTimers();
   vi.setSystemTime(Date.now() + 16 * 60_000);
   expect(() => verifiedEmail(challenge, code)).toThrow();

@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  createOssDocumentStorage,
   OssDocumentStorage,
   type OssObjectClient
 } from "./oss-storage.js";
@@ -226,5 +227,25 @@ describe("OSS Document Storage - mocked SDK", () => {
     ).rejects.toThrow(
       "Unable to write OSS object"
     );
+  });
+});
+
+describe("OSS browser download links", () => {
+  it.each([
+    ["oss-ap-southeast-1-internal.aliyuncs.com", "oss-ap-southeast-1.aliyuncs.com"],
+    ["oss-ap-southeast-1.aliyuncs.com", "oss-ap-southeast-1.aliyuncs.com"],
+  ])("signs a browser-reachable URL for %s", async (origin, expected) => {
+    const storage = createOssDocumentStorage({
+      region: "oss-ap-southeast-1",
+      endpoint: "https://" + origin,
+      bucket: "quickship-test",
+      accessKeyId: "test-id",
+      accessKeySecret: "test-secret",
+    });
+    const link = new URL(await storage.signPdfDownload(objectKey, 300));
+    expect(link.origin).toBe("https://quickship-test." + expected);
+    expect(link.pathname).toBe("/" + objectKey);
+    expect(link.searchParams.get("x-oss-expires")).toBe("300");
+    expect(link.searchParams.get("x-oss-signature")).toBeTruthy();
   });
 });

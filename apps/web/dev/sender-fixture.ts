@@ -117,7 +117,7 @@ export function senderFixture(): Plugin {
               },
               accessToken = randomUUID();
             tokens.set(accessToken, user);
-            return reply({ user, accessToken, expiresIn: 3600 });
+            return reply({ user, accessToken, expiresIn: 28800 });
           }
           if (path.startsWith("/tracking/")) {
             const order = orders.find((o) => o.trackingCode === path.slice(10));

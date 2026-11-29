@@ -231,7 +231,7 @@ export function createOssDocumentStorage(
     );
   }
 
-  const client = new OSS({
+  const options = {
     authorizationV4: true,
     region: config.region,
     endpoint: config.endpoint,
@@ -240,10 +240,20 @@ export function createOssDocumentStorage(
     accessKeySecret: config.accessKeySecret,
     secure: true,
     timeout: 15000
-  });
+  };
+  const client = new OSS(options);
+  // Browsers outside Alibaba Cloud need the regional Internet endpoint.
+  const downloadEndpoint = new URL(endpoint);
+  downloadEndpoint.hostname = endpoint.hostname.replace(
+    /^(oss-[a-z0-9-]+)-internal(\.aliyuncs\.com)$/,
+    "$1$2"
+  );
+  const signer = downloadEndpoint.hostname === endpoint.hostname
+    ? client
+    : new OSS({ ...options, endpoint: downloadEndpoint.href });
 
   return new OssDocumentStorage({
-    signGet: (key, expiresIn) => client.signatureUrlV4("GET", expiresIn, {
+    signGet: (key, expiresIn) => signer.signatureUrlV4("GET", expiresIn, {
       queries: { "response-content-disposition": 'attachment; filename="QuickShip-' + key.split("/")[1] + '.pdf"' }
     }, key),
     get: async key => {

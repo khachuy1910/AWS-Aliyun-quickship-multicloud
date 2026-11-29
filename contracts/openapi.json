@@ -2720,9 +2720,7 @@
           },
           "expiresIn": {
             "type": "integer",
-            "enum": [
-              3600
-            ]
+            "minimum": 1
           },
           "user": {
             "$ref": "#/components/schemas/User"

@@ -302,8 +302,6 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
   // Wait for short TTL to expire, then refresh Dispatcher page and create 2nd handover to test 5 wrong attempts lockout
   await dispatchPage.waitForTimeout(800);
   await dispatchPage.reload();
-  await login(dispatchPage, "dispatch");
-  await dispatchPage.getByRole("link", { name: /Sự cố & Bàn giao/ }).click();
   await expect(dispatchPage.getByText("Đã hết hạn")).toBeVisible();
 
   await dispatchPage
@@ -340,8 +338,6 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
     .getByRole("button", { name: "Đã lưu mã, ẩn thông báo" })
     .click();
   await dispatchPage.reload();
-  await login(dispatchPage, "dispatch");
-  await dispatchPage.getByRole("link", { name: /Sự cố & Bàn giao/ }).click();
   await expect(dispatchPage.getByText(/Đã khóa/)).toBeVisible();
 
   await dispatchPage
@@ -356,10 +352,6 @@ test("QS-12 Journey J5: Hai phiên tài xế bàn giao bằng mã 6 số 1 lần
   expect(validCode).toMatch(/^[0-9]{6}$/);
 
   await driver2Page.reload();
-  await login(driver2Page, "driver2");
-  await driver2Page
-    .getByRole("link", { name: "Bàn giao đơn hàng", exact: true })
-    .click();
   await driver2Page.getByLabel(/Mã xác nhận 6 chữ số/).fill(validCode);
   await driver2Page
     .getByRole("button", { name: "Xác nhận nhận bàn giao" })

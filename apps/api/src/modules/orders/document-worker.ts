@@ -7,6 +7,10 @@ export interface DocumentClient {
   render(jobId: string, payloadHash: string, snapshot: unknown): Promise<{ objectKey: string; sha256: string }>;
 }
 
+class InvalidDocumentRequest extends Error {
+  readonly code = 'DOCUMENT_REQUEST_INVALID';
+}
+
 export class DefaultDocumentClient implements DocumentClient {
   private serviceUrl: string;
 
@@ -38,6 +42,7 @@ export class DefaultDocumentClient implements DocumentClient {
         sha256: json.data.sha256,
       };
     }
+    if (response.status === 400) throw new InvalidDocumentRequest('Document service rejected the render request (HTTP 400)');
     throw new Error(`Document service returned HTTP ${response.status}`);
   }
 }
@@ -139,7 +144,7 @@ export class DocumentWorker {
 
         } catch (renderError) {
           console.error(`[DocumentWorker] Job ${job.id} failed:`, renderError instanceof Error ? renderError.message : String(renderError));
-          const isFinalFailure = nextAttempts >= 3;
+          const isFinalFailure = renderError instanceof InvalidDocumentRequest || nextAttempts >= 3;
           const status = isFinalFailure ? 'FAILED' : 'PENDING';
 
           await connection.query(

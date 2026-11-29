@@ -371,7 +371,7 @@ export class OrdersService {
     await this.getOrder(orderId, user);
 
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT id, status FROM document_jobs WHERE order_id = ? LIMIT 1;`,
+      `SELECT id, status, payload_json, payload_hash FROM document_jobs WHERE order_id = ? LIMIT 1;`,
       [orderId]
     );
 
@@ -385,17 +385,32 @@ export class OrdersService {
       throw AppError.stateConflict(`Chỉ có thể thử lại các job ở trạng thái FAILED (hiện tại: ${job.status}).`);
     }
 
+    const snapshot = typeof job.payload_json === 'string' ? JSON.parse(job.payload_json) : job.payload_json;
+    const trackingUrl = new URL('/track/' + snapshot.trackingCode, process.env.PUBLIC_APP_URL).href;
+    let nextJobId = job.id;
+    let payloadHash = job.payload_hash;
+    if (snapshot.trackingUrl !== trackingUrl) {
+      if (crypto.createHash('sha256').update(canonicalJsonStringify(snapshot)).digest('hex') !== payloadHash) {
+        throw AppError.stateConflict('Không thể xác minh dữ liệu gốc của phiếu.');
+      }
+      // A corrected QR changes the immutable render request. Give it a new storage identity.
+      snapshot.trackingUrl = trackingUrl;
+      payloadHash = crypto.createHash('sha256').update(canonicalJsonStringify(snapshot)).digest('hex');
+      nextJobId = crypto.randomUUID();
+    }
+
     const now = new Date();
     const [update] = await pool.query<ResultSetHeader>(
       `UPDATE document_jobs
-       SET status = 'PENDING', attempts = 0, last_error_code = NULL, next_attempt_at = ?, updated_at = ?
+       SET id = ?, payload_json = ?, payload_hash = ?, status = 'PENDING', attempts = 0,
+           last_error_code = NULL, lease_token = NULL, lease_until = NULL, next_attempt_at = ?, updated_at = ?
        WHERE id = ? AND status = 'FAILED';`,
-      [now, now, job.id]
+      [nextJobId, JSON.stringify(snapshot), payloadHash, now, now, job.id]
     );
 
     if (!update.affectedRows) throw AppError.stateConflict('Phiếu gửi đã được yêu cầu tạo lại.');
     return {
-      id: job.id,
+      id: nextJobId,
       orderId,
       status: 'PENDING',
       attempts: 0,

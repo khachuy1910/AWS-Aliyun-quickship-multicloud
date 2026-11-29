@@ -8,7 +8,7 @@ import type { AuthUser, JwtPayload } from '../../middleware/auth.js';
 import type { RowDataPacket } from 'mysql2/promise';
 
 export class AuthService {
-  async login(input: LoginRequest): Promise<{ accessToken: string; expiresIn: 3600; user: AuthUser }> {
+  async login(input: LoginRequest): Promise<{ accessToken: string; expiresIn: number; user: AuthUser }> {
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT id, email, password_hash, display_name, role, is_active FROM users WHERE email = ? LIMIT 1;`,
       [input.email.toLowerCase().trim()]
@@ -43,7 +43,7 @@ export class AuthService {
   }
 }
 
-export function issueSession(user: AuthUser): { accessToken: string; expiresIn: 3600; user: AuthUser } {
+export function issueSession(user: AuthUser): { accessToken: string; expiresIn: number; user: AuthUser } {
   const tokenPayload: JwtPayload = {
     sub: user.id,
     role: user.role,
@@ -56,7 +56,7 @@ export function issueSession(user: AuthUser): { accessToken: string; expiresIn: 
 
   return {
     accessToken,
-    expiresIn: 3600,
+    expiresIn: config.jwt.expiresInSeconds,
     user,
   };
 }

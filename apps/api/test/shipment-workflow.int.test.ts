@@ -43,6 +43,22 @@ describe.skipIf(!process.env.TEST_MYSQL_URL)('Shipment actions with MySQL and lo
       await once(server, 'listening');
       process.env.DOCUMENT_SERVICE_URL = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
       const { DocumentWorker } = await import('../src/modules/orders/document-worker.js');
+      // Reproduce the old AWS placeholder in an otherwise valid, immutable render request.
+      const jobSql = 'SELECT payload_json FROM document_jobs WHERE id = ?';
+      const { pool } = await import('../src/database/pool.js');
+      const { canonicalJsonStringify } = await import('../src/common/canonical-json.js');
+      const { createHash } = await import('node:crypto');
+      const [rows] = await pool.query<import('mysql2/promise').RowDataPacket[]>(jobSql, [job.id]);
+      const snapshot = rows[0].payload_json;
+      snapshot.trackingUrl = 'https://example.com/track/' + snapshot.trackingCode;
+      const hash = createHash('sha256').update(canonicalJsonStringify(snapshot)).digest('hex');
+      await pool.execute('UPDATE document_jobs SET payload_json = ?, payload_hash = ? WHERE id = ?', [JSON.stringify(snapshot), hash, job.id]);
+      await new DocumentWorker().pollJobs();
+      const failed = await route.get(order + '/document').auth(user.token, { type: 'bearer' }).expect(200);
+      expect(failed.body.data).toMatchObject({status: 'FAILED', attempts: 1, lastErrorCode: 'DOCUMENT_REQUEST_INVALID'});
+      const retry = await route.post(order + '/document/retry').auth(user.token, { type: 'bearer' }).expect(202);
+      expect(retry.body.data.id).not.toBe(job.id);
+      job.id = retry.body.data.id;
       await new DocumentWorker().pollJobs();
       expect(await env.count("SELECT COUNT(*) FROM document_jobs WHERE id = ? AND status = 'READY'", [job.id])).toBe(1);
     } finally { server.close(); }

@@ -47,8 +47,8 @@ SENDER chỉ xem đơn của mình; DRIVER chỉ đơn được giao (lịch s�
 DISPATCHER/ADMIN xem vận hành. GET tracking chỉ code, status và timeline đã chuẩn hóa,
 không actorId, internal note, PII, proof URL hay địa chỉ chi tiết.
 Admin tạo tài khoản role đã định nghĩa; mật khẩu hash bcrypt cost 12, không response/log password/hash.
-Token JWT HS256 TTL 60 phút, kiểm tra user active mỗi request; logout FE xóa token. Không refresh token M0.
-Không lưu token vào URL; FE lưu session trong memory (reload yêu cầu login lại trong M0).
+Token JWT HS256 TTL 8 giờ, kiểm tra user active mỗi request; logout FE xóa token. Không refresh token M0.
+Không lưu token vào URL; FE lưu phiên trong sessionStorage của từng tab, dùng thời điểm hết hạn cố định khi tải lại trang. Đăng xuất xóa phiên của tab.
 
 ## Upload
 JPEG/PNG/WebP, tối đa 5 MiB, kiểm tra magic bytes và re-encode nếu library hỗ trợ.

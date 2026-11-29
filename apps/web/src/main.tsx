@@ -17,6 +17,7 @@ import {
   DriverHandoversPage,
 } from "./features/handovers/Handovers";
 import { setToken, type S } from "./shared/api";
+import { restoreSession, saveSession, type TabSession } from "./shared/session";
 import { Link, navigate, usePath } from "./shared/ui";
 import "./style.css";
 import "./sender.css";
@@ -35,14 +36,18 @@ const workspaceRoutes = {
   ADMIN: dispatchTarget,
 };
 const isWorkspaceRoute = (path: string) => Object.values(workspaceRoutes).some(route => route.test(path));
+const initialSession = restoreSession();
+setToken(initialSession?.accessToken ?? "");
+
 function App() {
   const path = usePath(),
-    [session, setSession] = useState<S["Session"] | null>(null),
+    [session, setSession] = useState<TabSession | null>(initialSession),
     [expired, setExpired] = useState(false),
     [driverReady, setDriverReady] = useState(true);
   const role = session?.user.role,
     homePath = role ? home[role] : "/login";
   function logout(expired = false) {
+    saveSession(null);
     setToken("");
     setSession(null);
     setDriverReady(true);
@@ -55,7 +60,7 @@ function App() {
     }
     window.addEventListener("quickship:expired", expire);
     const timer = session
-      ? setTimeout(expire, session.expiresIn * 1000)
+      ? setTimeout(expire, Math.max(0, session.expiresAt - Date.now()))
       : undefined;
     return () => {
       clearTimeout(timer);
@@ -76,7 +81,9 @@ function App() {
   }, [path, role, homePath, isTracking, authPage]);
   function login(s: S["Session"]) {
     setToken(s.accessToken);
-    setSession(s);
+    const nextSession = { ...s, expiresAt: Date.now() + s.expiresIn * 1000 };
+    saveSession(nextSession);
+    setSession(nextSession);
     setDriverReady(true);
     setExpired(false);
     navigate(workspaceRoutes[s.user.role].test(next) ? next : home[s.user.role], true);

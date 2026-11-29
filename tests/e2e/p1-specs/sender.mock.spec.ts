@@ -81,7 +81,7 @@ test("Ảnh giao thành công và trang tra cứu có xử lý mã thiếu/sai",
   await page.getByRole("button", { name: "Tra cứu" }).click();
   await expect(page.getByRole("alert")).toContainText("Không tìm thấy");
 });
-test("Quyền tài xế và phiên chỉ tồn tại trong bộ nhớ tab", async ({ page }) => {
+test("Quyền tài xế và giữ phiên sau khi tải lại và đăng xuất", async ({ page }) => {
   await login(page, "driver");
   await expect(page).toHaveURL(/\/driver$/);
   await page.evaluate(() => {
@@ -92,5 +92,10 @@ test("Quyền tài xế và phiên chỉ tồn tại trong bộ nhớ tab", asyn
     page.getByRole("heading", { name: "Không thể mở trang này" }),
   ).toBeVisible();
   await page.reload();
+  await expect(page.getByRole("heading", { name: "Không thể mở trang này" })).toBeVisible();
+  await page.getByRole("link", { name: "Về trang của tôi" }).click();
+  await expect(page).toHaveURL(/\/driver$/);
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await page.goto("/driver");
   await expect(page).toHaveURL(/\/login$/);
 });

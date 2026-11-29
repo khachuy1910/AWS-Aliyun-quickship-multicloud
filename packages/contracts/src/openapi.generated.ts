@@ -748,8 +748,7 @@ export interface components {
         };
         Session: {
             accessToken: string;
-            /** @enum {integer} */
-            expiresIn: 3600;
+            expiresIn: number;
             user: components["schemas"]["User"];
         };
         CreateUserRequest: {

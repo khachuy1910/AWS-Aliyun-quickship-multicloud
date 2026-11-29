@@ -35,7 +35,9 @@ function DispatchDocumentBox({ path }: { path: string }) {
         </button>
       ) : status === "FAILED" ? (
         <>
-          <p>Chưa tạo được phiếu PDF.</p>
+          <p>{job.value?.data.lastErrorCode === "DOCUMENT_REQUEST_INVALID"
+              ? "Dịch vụ tạo phiếu từ chối dữ liệu. Vui lòng báo điều phối viên kiểm tra cấu hình phiếu."
+              : "Chưa tạo được phiếu PDF."}</p>
           <button
             disabled={action.busy}
             onClick={() =>
