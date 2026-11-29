@@ -7,6 +7,7 @@ import { pool } from '../../database/pool.js';
 import { sendSuccess } from '../../common/envelope.js';
 import { AppError } from '../../common/errors.js';
 import type { RowDataPacket } from 'mysql2/promise';
+import { PUBLIC_EVENT_COLUMNS, toPublicEvent } from '../orders/public-event.js';
 
 const router = Router();
 
@@ -35,19 +36,15 @@ router.get(
 
       // 2. Fetch public timeline events (NO PII, NO internal_note, NO actor_id per docs/03-domain.md line 47)
       const [eventRows] = await pool.query<RowDataPacket[]>(
-        `SELECT event_type, order_status, public_message, created_at
+        `SELECT ${PUBLIC_EVENT_COLUMNS}
          FROM tracking_events
          WHERE order_id = ?
          ORDER BY created_at ASC, id ASC;`,
         [order.id]
       );
 
-      const publicEvents = eventRows.map(r => ({
-        type: r.event_type,
-        status: r.order_status,
-        message: r.public_message,
-        createdAt: new Date(r.created_at).toISOString(),
-      }));
+      // PublicEvent theo OpenAPI: { type, status, message, createdAt }.
+      const publicEvents = eventRows.map(toPublicEvent);
 
       return sendSuccess(
         res,

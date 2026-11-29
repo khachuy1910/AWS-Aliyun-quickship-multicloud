@@ -15,6 +15,7 @@
 import { randomUUID } from "node:crypto";
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { DeliveryError } from "./delivery-error.js";
+import { bumpOrderAndRecordEvent } from "./order-events.js";
 import { ORDER_COLUMNS, toOrderDto, type OrderDto, type OrderRow } from "./order-dto.js";
 import type { AssignRequest, DeliverRequest, ReasonRequest } from "./schemas.js";
 import {
@@ -130,8 +131,19 @@ export async function applyDeliveryAction(
       await requireProofOfOrder(conn, input.body.proofId, orderId);
       notes.push(`proofId=${input.body.proofId}`);
       break;
-    case "fail-delivery":
     case "retry-delivery":
+      // Giao lại giữ nguyên tài xế. Tài xế đã bị vô hiệu thì đơn sẽ kẹt ở IN_TRANSIT: không ai thao tác được,
+      // không báo sự cố được nên cũng không bàn giao được. Chặn lại để đơn giữ DELIVERY_FAILED (vẫn hoàn hàng được).
+      if (order.current_driver_id === null || !(await isActiveDriver(conn, order.current_driver_id))) {
+        throw new DeliveryError(
+          "STATE_CONFLICT",
+          "Tài xế đang giữ đơn không còn hoạt động nên không giao lại được. Hãy xác nhận hoàn hàng hoặc kích hoạt lại tài khoản tài xế.",
+          { reason: "DRIVER_NOT_AVAILABLE" }
+        );
+      }
+      notes.push(input.body.reason);
+      break;
+    case "fail-delivery":
     case "return":
       // Lý do có thể chứa thông tin cá nhân: chỉ ghi internal_note, không đưa vào public_message.
       notes.push(input.body.reason);
@@ -165,22 +177,19 @@ export async function applyDeliveryAction(
     }
   }
 
-  // 8. Cập nhật order (tăng version) và ghi event.
-  const [updated] = await conn.query<ResultSetHeader>(
-    "UPDATE orders SET status = ?, current_driver_id = ?, version = version + 1, updated_at = ? " +
-      "WHERE id = ? AND version = ?",
-    [rule.to, newCurrentDriverId, now, orderId, order.version]
-  );
-  if (updated.affectedRows !== 1) {
-    // Không xảy ra khi đã giữ FOR UPDATE; chặn để không ghi event cho cập nhật thất bại.
-    throw new DeliveryError("INTERNAL_ERROR", "Cập nhật đơn hàng thất bại.", { reason: "VERSION_MISMATCH" });
-  }
-
-  await conn.query(
-    "INSERT INTO tracking_events (id, order_id, actor_id, event_type, order_status, public_message, internal_note, created_at) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    [newId(), orderId, actor.id, rule.eventType, rule.to, rule.publicMessage, toInternalNote(notes), now]
-  );
+  // 8. Cập nhật order (status, người giữ đơn, tăng version) và ghi event: dùng chung với QS-11.
+  await bumpOrderAndRecordEvent(conn, {
+    orderId,
+    expectedVersion: Number(order.version),
+    orderStatus: rule.to,
+    actorId: actor.id,
+    eventType: rule.eventType,
+    publicMessage: rule.publicMessage,
+    notes,
+    now,
+    currentDriverId: newCurrentDriverId,
+    eventId: newId()
+  });
 
   return toOrderDto({
     ...order,
@@ -191,17 +200,20 @@ export async function applyDeliveryAction(
   });
 }
 
-/**
- * Gộp ghi chú nội bộ, cắt theo KÝ TỰ (code point) cho vừa tracking_events.internal_note VARCHAR(1000).
- * Cắt theo đơn vị UTF-16 có thể tách đôi emoji thành surrogate lẻ và MySQL utf8mb4 sẽ từ chối ghi.
- */
-export function toInternalNote(notes: readonly string[]): string | null {
-  if (notes.length === 0) return null;
-  return Array.from(notes.join("; ")).slice(0, 1000).join("");
+/** Giữ export cũ cho code/test đang import từ đây; định nghĩa nằm ở order-events.ts. */
+export { toInternalNote } from "./order-events.js";
+
+/** Driver tồn tại, đúng role DRIVER và active; khóa FOR SHARE để không bị vô hiệu giữa chừng. */
+async function isActiveDriver(conn: PoolConnection, driverId: string): Promise<boolean> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT id FROM users WHERE id = ? AND role = 'DRIVER' AND is_active = TRUE FOR SHARE",
+    [driverId]
+  );
+  return rows.length > 0;
 }
 
 /** Driver phải tồn tại, đúng role DRIVER và active; khóa FOR SHARE để không bị vô hiệu giữa chừng. */
-async function requireActiveDriver(conn: PoolConnection, driverId: string): Promise<string> {
+export async function requireActiveDriver(conn: PoolConnection, driverId: string): Promise<string> {
   const [rows] = await conn.query<RowDataPacket[]>(
     "SELECT id FROM users WHERE id = ? AND role = 'DRIVER' AND is_active = TRUE FOR SHARE",
     [driverId]
