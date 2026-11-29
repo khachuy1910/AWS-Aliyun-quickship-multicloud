@@ -1,3 +1,4 @@
+import { localDownload, usesLocalStorage } from '../../common/local-download.js';
 import crypto from 'node:crypto';
 import { pool } from '../../database/pool.js';
 import { AppError } from '../../common/errors.js';
@@ -5,7 +6,7 @@ import { canonicalJsonStringify } from '../../common/canonical-json.js';
 import { PUBLIC_EVENT_COLUMNS, toPublicEvent } from './public-event.js';
 import type { CreateOrderRequest, ListOrdersQuery, QuoteRequest } from './orders.schema.js';
 import type { AuthUser } from '../../middleware/auth.js';
-import type { RowDataPacket } from 'mysql2/promise';
+import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 
 export interface OrderDto {
   id: string;
@@ -77,104 +78,92 @@ export class OrdersService {
     };
   }
 
-  async createOrder(input: CreateOrderRequest, user: AuthUser): Promise<OrderDto> {
+  async createOrder(input: CreateOrderRequest, user: Pick<AuthUser, "id">, connection: PoolConnection): Promise<OrderDto> {
     const feeVnd = this.calculateFeeVnd(input.weightGram);
     const orderId = crypto.randomUUID();
     // 128-bit random encode base64url (22 characters) per docs/03-domain.md line 5
     const trackingCode = crypto.randomBytes(16).toString('base64url');
     const now = new Date();
 
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
+    // 1. Insert Order
+    await connection.query(
+      `INSERT INTO orders (
+         id, tracking_code, sender_id, current_driver_id,
+         pickup_contact_name, pickup_phone, pickup_address,
+         recipient_name, recipient_phone, delivery_address,
+         weight_gram, fee_vnd, note, status, version, created_at, updated_at
+       ) VALUES (
+         ?, ?, ?, NULL,
+         ?, ?, ?,
+         ?, ?, ?,
+         ?, ?, ?, 'PENDING', 1, ?, ?
+       );`,
+      [
+        orderId, trackingCode, user.id,
+        input.pickupContactName.trim(), input.pickupPhone.trim(), input.pickupAddress.trim(),
+        input.recipientName.trim(), input.recipientPhone.trim(), input.deliveryAddress.trim(),
+        input.weightGram, feeVnd, input.note ? input.note.trim() : null, now, now
+      ]
+    );
 
-      // 1. Insert Order
-      await connection.query(
-        `INSERT INTO orders (
-           id, tracking_code, sender_id, current_driver_id,
-           pickup_contact_name, pickup_phone, pickup_address,
-           recipient_name, recipient_phone, delivery_address,
-           weight_gram, fee_vnd, note, status, version, created_at, updated_at
-         ) VALUES (
-           ?, ?, ?, NULL,
-           ?, ?, ?,
-           ?, ?, ?,
-           ?, ?, ?, 'PENDING', 1, ?, ?
-         );`,
-        [
-          orderId, trackingCode, user.id,
-          input.pickupContactName.trim(), input.pickupPhone.trim(), input.pickupAddress.trim(),
-          input.recipientName.trim(), input.recipientPhone.trim(), input.deliveryAddress.trim(),
-          input.weightGram, feeVnd, input.note ? input.note.trim() : null, now, now
-        ]
-      );
+    // 2. Insert Tracking Event
+    await connection.query(
+      `INSERT INTO tracking_events (
+         id, order_id, actor_id, event_type, order_status, public_message, internal_note, created_at
+       ) VALUES (
+         ?, ?, ?, 'ORDER_CREATED', 'PENDING', 'Đơn hàng đã được tạo thành công trên hệ thống.', NULL, ?
+       );`,
+      [crypto.randomUUID(), orderId, user.id, now]
+    );
 
-      // 2. Insert Tracking Event
-      await connection.query(
-        `INSERT INTO tracking_events (
-           id, order_id, actor_id, event_type, order_status, public_message, internal_note, created_at
-         ) VALUES (
-           ?, ?, ?, 'ORDER_CREATED', 'PENDING', 'Đơn hàng đã được tạo thành công trên hệ thống.', NULL, ?
-         );`,
-        [crypto.randomUUID(), orderId, user.id, now]
-      );
+    // 3. Insert Document Job (Async Aliyun render queue)
+    const snapshot = {
+      pickupContactName: input.pickupContactName.trim(),
+      pickupPhone: input.pickupPhone.trim(),
+      pickupAddress: input.pickupAddress.trim(),
+      recipientName: input.recipientName.trim(),
+      recipientPhone: input.recipientPhone.trim(),
+      deliveryAddress: input.deliveryAddress.trim(),
+      weightGram: input.weightGram,
+      orderId,
+      trackingCode,
+      feeVnd,
+      createdAt: now.toISOString(),
+      trackingUrl: new URL(`/track/${trackingCode}`, process.env.PUBLIC_APP_URL).href,
+      ...(input.note ? { note: input.note.trim() } : {}),
+    };
 
-      // 3. Insert Document Job (Async Aliyun render queue)
-      const snapshot = {
-        pickupContactName: input.pickupContactName.trim(),
-        pickupPhone: input.pickupPhone.trim(),
-        pickupAddress: input.pickupAddress.trim(),
-        recipientName: input.recipientName.trim(),
-        recipientPhone: input.recipientPhone.trim(),
-        deliveryAddress: input.deliveryAddress.trim(),
-        weightGram: input.weightGram,
-        orderId,
-        trackingCode,
-        feeVnd,
-        createdAt: now.toISOString(),
-        trackingUrl: new URL(`/track/${trackingCode}`, process.env.PUBLIC_APP_URL).href,
-        ...(input.note ? { note: input.note.trim() } : {}),
-      };
+    const canonicalSnapshot = canonicalJsonStringify(snapshot);
+    const payloadHash = crypto.createHash('sha256').update(canonicalSnapshot, 'utf8').digest('hex');
 
-      const canonicalSnapshot = canonicalJsonStringify(snapshot);
-      const payloadHash = crypto.createHash('sha256').update(canonicalSnapshot, 'utf8').digest('hex');
+    await connection.query(
+      `INSERT INTO document_jobs (
+         id, order_id, status, payload_json, payload_hash, attempts, next_attempt_at, created_at, updated_at
+       ) VALUES (
+         ?, ?, 'PENDING', ?, ?, 0, ?, ?, ?
+       );`,
+      [crypto.randomUUID(), orderId, JSON.stringify(snapshot), payloadHash, now, now, now]
+    );
 
-      await connection.query(
-        `INSERT INTO document_jobs (
-           id, order_id, status, payload_json, payload_hash, attempts, next_attempt_at, created_at, updated_at
-         ) VALUES (
-           ?, ?, 'PENDING', ?, ?, 0, ?, ?, ?
-         );`,
-        [crypto.randomUUID(), orderId, JSON.stringify(snapshot), payloadHash, now, now, now]
-      );
-
-      await connection.commit();
-
-      return {
-        id: orderId,
-        trackingCode,
-        senderId: user.id,
-        currentDriverId: null,
-        pickupContactName: input.pickupContactName.trim(),
-        pickupPhone: input.pickupPhone.trim(),
-        pickupAddress: input.pickupAddress.trim(),
-        recipientName: input.recipientName.trim(),
-        recipientPhone: input.recipientPhone.trim(),
-        deliveryAddress: input.deliveryAddress.trim(),
-        weightGram: input.weightGram,
-        feeVnd,
-        note: input.note ? input.note.trim() : undefined,
-        status: 'PENDING',
-        version: 1,
-        createdAt: now.toISOString(),
-        updatedAt: now.toISOString(),
-      };
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    return {
+      id: orderId,
+      trackingCode,
+      senderId: user.id,
+      currentDriverId: null,
+      pickupContactName: input.pickupContactName.trim(),
+      pickupPhone: input.pickupPhone.trim(),
+      pickupAddress: input.pickupAddress.trim(),
+      recipientName: input.recipientName.trim(),
+      recipientPhone: input.recipientPhone.trim(),
+      deliveryAddress: input.deliveryAddress.trim(),
+      weightGram: input.weightGram,
+      feeVnd,
+      note: input.note ? input.note.trim() : undefined,
+      status: 'PENDING',
+      version: 1,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
   }
 
   async listOrders(query: ListOrdersQuery, user: AuthUser): Promise<{ orders: OrderDto[]; total: number }> {
@@ -246,79 +235,67 @@ export class OrdersService {
     return mapRowToOrderDto(row);
   }
 
-  async cancelOrder(orderId: string, user: AuthUser): Promise<OrderDto> {
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
+  async cancelOrder(orderId: string, user: Pick<AuthUser, "id" | "role">, reason: string, connection: PoolConnection): Promise<OrderDto> {
+    const [rows] = await connection.query<RowDataPacket[]>(
+      `SELECT * FROM orders WHERE id = ? FOR UPDATE;`,
+      [orderId]
+    );
 
-      const [rows] = await connection.query<RowDataPacket[]>(
-        `SELECT * FROM orders WHERE id = ? FOR UPDATE;`,
-        [orderId]
+    if (rows.length === 0) {
+      throw AppError.notFound('Không tìm thấy đơn hàng yêu cầu.');
+    }
+
+    const order = rows[0];
+
+    // Ownership check for SENDER
+    if (user.role === 'SENDER' && order.sender_id !== user.id) {
+      throw AppError.notFound('Không tìm thấy đơn hàng yêu cầu.');
+    }
+
+    // Check allowed transition: only PENDING or ASSIGNED can be cancelled (docs/03-domain.md line 18)
+    if (order.status !== 'PENDING' && order.status !== 'ASSIGNED') {
+      throw AppError.stateConflict(
+        `Không thể hủy đơn hàng ở trạng thái ${order.status}. Chỉ có thể hủy đơn khi đang chờ hoặc vừa phân công.`
       );
+    }
 
-      if (rows.length === 0) {
-        throw AppError.notFound('Không tìm thấy đơn hàng yêu cầu.');
-      }
+    const now = new Date();
 
-      const order = rows[0];
-
-      // Ownership check for SENDER
-      if (user.role === 'SENDER' && order.sender_id !== user.id) {
-        throw AppError.notFound('Không tìm thấy đơn hàng yêu cầu.');
-      }
-
-      // Check allowed transition: only PENDING or ASSIGNED can be cancelled (docs/03-domain.md line 18)
-      if (order.status !== 'PENDING' && order.status !== 'ASSIGNED') {
-        throw AppError.stateConflict(
-          `Không thể hủy đơn hàng ở trạng thái ${order.status}. Chỉ có thể hủy đơn khi đang chờ hoặc vừa phân công.`
-        );
-      }
-
-      const now = new Date();
-
-      // If ASSIGNED, close active assignment
-      if (order.status === 'ASSIGNED') {
-        await connection.query(
-          `UPDATE assignments
-           SET ended_at = ?, end_reason = 'Đơn hàng đã bị hủy bởi người dùng'
-           WHERE order_id = ? AND ended_at IS NULL;`,
-          [now, orderId]
-        );
-      }
-
-      // Update Order to CANCELLED
+    // If ASSIGNED, close active assignment
+    if (order.status === 'ASSIGNED') {
       await connection.query(
-        `UPDATE orders
-         SET status = 'CANCELLED', current_driver_id = NULL, version = version + 1, updated_at = ?
-         WHERE id = ?;`,
+        `UPDATE assignments
+         SET ended_at = ?, end_reason = 'Đơn hàng đã bị hủy bởi người dùng'
+         WHERE order_id = ? AND ended_at IS NULL;`,
         [now, orderId]
       );
-
-      // Add Tracking Event
-      await connection.query(
-        `INSERT INTO tracking_events (
-           id, order_id, actor_id, event_type, order_status, public_message, internal_note, created_at
-         ) VALUES (
-           ?, ?, ?, 'ORDER_CANCELLED', 'CANCELLED', 'Đơn hàng đã được hủy bỏ.', 'Hủy bởi người dùng', ?
-         );`,
-        [crypto.randomUUID(), orderId, user.id, now]
-      );
-
-      await connection.commit();
-
-      return {
-        ...mapRowToOrderDto(order),
-        status: 'CANCELLED',
-        currentDriverId: null,
-        version: order.version + 1,
-        updatedAt: now.toISOString(),
-      };
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
     }
+
+    // Update Order to CANCELLED
+    await connection.query(
+      `UPDATE orders
+       SET status = 'CANCELLED', current_driver_id = NULL, version = version + 1, updated_at = ?
+       WHERE id = ?;`,
+      [now, orderId]
+    );
+
+    // Add Tracking Event
+    await connection.query(
+      `INSERT INTO tracking_events (
+         id, order_id, actor_id, event_type, order_status, public_message, internal_note, created_at
+       ) VALUES (
+         ?, ?, ?, 'ORDER_CANCELLED', 'CANCELLED', 'Đơn hàng đã được hủy bỏ.', ?, ?
+       );`,
+      [crypto.randomUUID(), orderId, user.id, reason, now]
+    );
+
+    return {
+      ...mapRowToOrderDto(order),
+      status: 'CANCELLED',
+      currentDriverId: null,
+      version: order.version + 1,
+      updatedAt: now.toISOString(),
+    };
   }
 
   async getOrderTimeline(orderId: string, user: AuthUser) {
@@ -366,12 +343,14 @@ export class OrdersService {
   async downloadDocument(orderId: string, user: AuthUser): Promise<{ url: string; expiresAt: string }> {
     const job = await this.getDocumentJob(orderId, user);
     if (job.status !== 'READY') throw AppError.stateConflict('Phiếu gửi hàng chưa sẵn sàng.');
+    if (usesLocalStorage()) return localDownload('/api/v1/orders/' + orderId + '/document/file/' + job.id);
     const endpoint = process.env.DOCUMENT_SERVICE_URL;
     const token = process.env.INTERNAL_SERVICE_TOKEN;
     const unavailable = new AppError('DEPENDENCY_UNAVAILABLE', 'Chưa lấy được liên kết tải phiếu. Vui lòng thử lại.', 503);
     if (!endpoint || !token) throw unavailable;
     try {
       const url = new URL(endpoint);
+      if (url.pathname === '/') url.pathname = '/internal/v1/documents';
       url.searchParams.set('orderId', job.orderId);
       url.searchParams.set('jobId', job.id);
       const response = await fetch(url, {
@@ -407,13 +386,14 @@ export class OrdersService {
     }
 
     const now = new Date();
-    await pool.query(
+    const [update] = await pool.query<ResultSetHeader>(
       `UPDATE document_jobs
        SET status = 'PENDING', attempts = 0, last_error_code = NULL, next_attempt_at = ?, updated_at = ?
-       WHERE id = ?;`,
+       WHERE id = ? AND status = 'FAILED';`,
       [now, now, job.id]
     );
 
+    if (!update.affectedRows) throw AppError.stateConflict('Phiếu gửi đã được yêu cầu tạo lại.');
     return {
       id: job.id,
       orderId,

@@ -63,7 +63,7 @@ export async function api<T>(
 }
 export const errorText = (e: unknown) =>
   e instanceof ApiError && e.status === 409
-    ? "Dữ liệu vừa thay đổi. Vui lòng kiểm tra lại."
+    ? "Dữ liệu vừa thay đổi. " + e.message
     : e instanceof TypeError
       ? "Không kết nối được máy chủ. Vui lòng thử lại."
       : e instanceof Error

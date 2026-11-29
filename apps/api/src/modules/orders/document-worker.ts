@@ -7,52 +7,38 @@ export interface DocumentClient {
   render(jobId: string, payloadHash: string, snapshot: unknown): Promise<{ objectKey: string; sha256: string }>;
 }
 
-/**
- * Default Document Service Client with Mock Fallback (P5 integration boundary)
- * Allows local development and testing even when Aliyun / P5 service is not running.
- */
 export class DefaultDocumentClient implements DocumentClient {
   private serviceUrl: string;
 
   constructor() {
-    this.serviceUrl = process.env.DOCUMENT_SERVICE_URL || 'http://localhost:4000/internal/v1/documents';
+    const url = new URL(process.env.DOCUMENT_SERVICE_URL || 'http://localhost:4000/internal/v1/documents');
+    if (url.pathname === '/') url.pathname = '/internal/v1/documents';
+    this.serviceUrl = url.href;
   }
 
   async render(jobId: string, payloadHash: string, snapshot: unknown): Promise<{ objectKey: string; sha256: string }> {
-    try {
-      const response = await fetch(this.serviceUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.INTERNAL_SERVICE_TOKEN || 'dev-internal-token'}`,
-        },
-        body: JSON.stringify({
-          jobId,
-          payloadHash,
-          snapshot,
-        }),
-        signal: AbortSignal.timeout(5000),
-      });
+    const response = await fetch(this.serviceUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.INTERNAL_SERVICE_TOKEN || 'dev-internal-token'}`,
+      },
+      body: JSON.stringify({
+        jobId,
+        payloadHash,
+        snapshot,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
 
-      if (response.ok) {
-        const json = z.object({ data: z.object({ objectKey: z.string(), sha256: z.string() }) }).parse(await response.json());
-        return {
-          objectKey: json.data.objectKey,
-          sha256: json.data.sha256,
-        };
-      }
-      throw new Error(`Document service returned HTTP ${response.status}`);
-    } catch (err) {
-      // In development or when Aliyun/P5 is unavailable, gracefully mock so createOrder is never blocked!
-      if (process.env.NODE_ENV !== 'production' || !process.env.DOCUMENT_SERVICE_URL) {
-        console.warn(`[DocumentWorker] [MOCK_FALLBACK] P5 Document Service offline (${err instanceof Error ? err.message : String(err)}). Using mock document.`);
-        return {
-          objectKey: `mock/documents/${jobId}.pdf`,
-          sha256: crypto.createHash('sha256').update(`mock-pdf-content-${jobId}`).digest('hex'),
-        };
-      }
-      throw err;
+    if (response.ok) {
+      const json = z.object({ data: z.object({ objectKey: z.string(), sha256: z.string() }) }).parse(await response.json());
+      return {
+        objectKey: json.data.objectKey,
+        sha256: json.data.sha256,
+      };
     }
+    throw new Error(`Document service returned HTTP ${response.status}`);
   }
 }
 
@@ -118,8 +104,8 @@ export class DocumentWorker {
                lease_until = DATE_ADD(NOW(3), INTERVAL 60 SECOND),
                attempts = ?,
                updated_at = NOW(3)
-           WHERE id = ? AND (status = 'PENDING' OR (status = 'PROCESSING' AND lease_until < NOW(3)));`,
-          [leaseToken, nextAttempts, job.id]
+           WHERE id = ? AND attempts = ? AND ((status = 'PENDING' AND next_attempt_at <= NOW(3)) OR (status = 'PROCESSING' AND lease_until < NOW(3)));`,
+          [leaseToken, nextAttempts, job.id, job.attempts]
         );
 
         if (claimResult.affectedRows === 0) {
@@ -147,11 +133,10 @@ export class DocumentWorker {
                  lease_until = NULL,
                  last_error_code = NULL,
                  updated_at = NOW(3)
-             WHERE id = ?;`,
-            [result.objectKey, result.sha256, job.id]
+             WHERE id = ? AND status = 'PROCESSING' AND lease_token = ?;`,
+            [result.objectKey, result.sha256, job.id, leaseToken]
           );
 
-          console.log(`[DocumentWorker] Job ${job.id} READY. Object key: ${result.objectKey}`);
         } catch (renderError) {
           console.error(`[DocumentWorker] Job ${job.id} failed:`, renderError instanceof Error ? renderError.message : String(renderError));
           const isFinalFailure = nextAttempts >= 3;
@@ -165,8 +150,8 @@ export class DocumentWorker {
                  lease_until = NULL,
                  next_attempt_at = DATE_ADD(NOW(3), INTERVAL 1 MINUTE),
                  updated_at = NOW(3)
-             WHERE id = ?;`,
-            [status, renderError instanceof Error && 'code' in renderError && typeof renderError.code === 'string' ? renderError.code : 'RENDER_FAILED', job.id]
+             WHERE id = ? AND status = 'PROCESSING' AND lease_token = ?;`,
+            [status, renderError instanceof Error && 'code' in renderError && typeof renderError.code === 'string' ? renderError.code : 'RENDER_FAILED', job.id, leaseToken]
           );
         }
       }

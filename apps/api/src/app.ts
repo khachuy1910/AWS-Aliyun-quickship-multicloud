@@ -1,3 +1,4 @@
+import { proofsRouter } from './modules/proofs/proofs.routes.js';
 import express, { type Express } from "express";
 import cors from "cors";
 import { randomUUID } from "node:crypto";
@@ -89,6 +90,7 @@ export function createApiApp({ checkDbReady, corsOrigin }: ApiAppOptions): Expre
   app.use("/api/v1/orders", deliveryRouter);
   app.use("/api/v1/drivers", driversRouter);
   // QS-11 (P4): /orders/:orderId/incidents, /incidents, /handovers...
+  app.use("/api/v1", proofsRouter);
   app.use("/api/v1", incidentsRouter);
   app.use("/api/v1", handoversRouter);
   app.use("/api/v1/tracking", trackingRouter);

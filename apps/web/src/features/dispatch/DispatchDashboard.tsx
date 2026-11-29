@@ -9,6 +9,7 @@ import {
   Notice,
   statusLabels,
   Table,
+  useCollection,
   useResource,
 } from "../../shared/ui";
 
@@ -22,14 +23,8 @@ export function DispatchDashboard() {
       (status ? "&status=" + status : ""),
     true,
   );
-  const drivers = useResource<S["User"][]>(
-    "/drivers?page=1&pageSize=100",
-    true,
-  );
-  const incidents = useResource<S["Incident"][]>(
-    "/incidents?page=1&pageSize=50",
-    true,
-  );
+  const drivers = useCollection<S["User"]>("/drivers");
+  const incidents = useCollection<S["Incident"]>("/incidents");
   const driverMap = new Map(
     (drivers.value?.data || []).map((d) => [d.id, d.displayName]),
   );
@@ -68,6 +63,7 @@ export function DispatchDashboard() {
             ))}
           </select>
         </label>
+        {incidents.error && <Notice message={incidents.error} retry={incidents.refresh} />}
         {orders.error && (
           <Notice message={orders.error} retry={orders.refresh} />
         )}

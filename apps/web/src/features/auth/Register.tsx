@@ -44,7 +44,7 @@ export function Register({ onLogin, loginHref }: {
       });
     }}>
       <Field label="Email" type="email" autoComplete="email" maxLength={254} required
-        value={email} readOnly={!!challenge} onChange={event => setEmail(event.target.value)} />
+        value={email} readOnly={!!challenge || action.busy} onChange={event => setEmail(event.target.value)} />
       {challenge ? <>
         <p role="status">{delivery > 1 ? "Đã gửi mã mới đến" : "Đã gửi mã đến"} {email}. Mã có hiệu lực trong 15 phút.</p>
         <Field label="Mã xác minh" inputMode="numeric" pattern="[0-9]{8}" maxLength={8}

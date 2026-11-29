@@ -27,7 +27,14 @@ const home = {
   DISPATCHER: "/dispatch",
   ADMIN: "/dispatch",
 };
-const senderTarget = /^\/sender(?:\/new|\/orders\/[\w-]+)?$/;
+const dispatchTarget = /^\/dispatch(?:\/handovers|\/orders\/[\w-]+)?$/;
+const workspaceRoutes = {
+  SENDER: /^\/sender(?:\/new|\/orders\/[\w-]+)?$/,
+  DRIVER: /^\/driver(?:\/handovers|\/orders\/[\w-]+)?$/,
+  DISPATCHER: dispatchTarget,
+  ADMIN: dispatchTarget,
+};
+const isWorkspaceRoute = (path: string) => Object.values(workspaceRoutes).some(route => route.test(path));
 function App() {
   const path = usePath(),
     [session, setSession] = useState<S["Session"] | null>(null),
@@ -40,7 +47,7 @@ function App() {
     setSession(null);
     setDriverReady(true);
     setExpired(expired);
-    navigate("/login", true);
+    if (!expired || !(location.pathname === "/" || /^\/track(?:\/|$)/.test(location.pathname))) navigate("/login", true);
   }
   useEffect(() => {
     function expire() {
@@ -59,11 +66,11 @@ function App() {
   const registering = path === "/register";
   const authPage = registering || path === "/login";
   const next = new URLSearchParams(location.search).get("next") || "";
-  const authQuery = senderTarget.test(next) ? "?next=" + encodeURIComponent(next) : "";
+  const authQuery = isWorkspaceRoute(next) ? "?next=" + encodeURIComponent(next) : "";
   useEffect(() => {
     if (authPage && role) navigate(homePath, true);
     else if (path !== "/" && !role && !isTracking && !authPage) {
-      const destination = path !== "/sender" && senderTarget.test(path) ? "?next=" + encodeURIComponent(path) : "";
+      const destination = isWorkspaceRoute(path) && !Object.values(home).includes(path) ? "?next=" + encodeURIComponent(path) : "";
       navigate("/login" + destination, true);
     }
   }, [path, role, homePath, isTracking, authPage]);
@@ -72,9 +79,9 @@ function App() {
     setSession(s);
     setDriverReady(true);
     setExpired(false);
-    navigate(s.user.role === "SENDER" && senderTarget.test(next) ? next : home[s.user.role], true);
+    navigate(workspaceRoutes[s.user.role].test(next) ? next : home[s.user.role], true);
   }
-  if (path === "/") return <HomePage workspace={role ? homePath : undefined} />;
+  if (path === "/") return <HomePage key={homePath} workspace={role ? homePath : undefined} />;
   let screen;
   if (isTracking) screen = <Tracking key={path} code={path.slice(7)} />;
   else if (registering && !session) screen = <Register onLogin={login} loginHref={"/login" + authQuery} />;

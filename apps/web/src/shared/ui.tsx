@@ -6,7 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { api, errorText, type Envelope, type S } from "./api";
+import { api, ApiError, errorText, type Envelope, type S } from "./api";
 export const statusLabels: Record<S["Order"]["status"], string> = {
   PENDING: "Chờ phân công",
   ASSIGNED: "Đã phân công",
@@ -131,7 +131,7 @@ export function Table({
   );
 }
 // One in-flight request per resource. Refresh on return to tab and abort on route changes.
-export function useResource<T>(path: string, poll = false, isPublic = false) {
+export function useResource<T>(path: string, poll = false, isPublic = false, allPages = false) {
   const [tick, refresh] = useState(0);
   const [state, set] = useState<{
     path: string;
@@ -149,12 +149,23 @@ export function useResource<T>(path: string, poll = false, isPublic = false) {
           signal: controller.signal,
           public: isPublic,
         });
+        if (allPages && Array.isArray(value.data) && value.meta) {
+          const url = new URL(path, location.origin);
+          const rows = value.data;
+          for (let page = 2; (page - 1) * value.meta.pageSize < value.meta.total; page++) {
+            url.searchParams.set("page", String(page));
+            const next = await api<unknown[]>(url.pathname + url.search, { signal: controller.signal, public: isPublic });
+            rows.push(...next.data);
+            if (!next.data.length) break;
+          }
+          value.data = [...new Map(rows.map(row => [row.id, row])).values()] as T;
+        }
         if (active) set({ path, value });
       } catch (e) {
         if (active && !controller.signal.aborted)
           set((old) => ({
             path,
-            value: old.path === path ? old.value : undefined,
+            value: old.path === path && !(e instanceof ApiError && [401, 403, 404].includes(e.status)) ? old.value : undefined,
             error: errorText(e),
           }));
       } finally {
@@ -170,11 +181,15 @@ export function useResource<T>(path: string, poll = false, isPublic = false) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [path, poll, isPublic, tick]);
+  }, [path, poll, isPublic, allPages, tick]);
   return {
     ...(state.path === path ? state : {}),
     refresh: () => refresh((x) => x + 1),
   };
+}
+// Dispatch decisions and counts need every page of these related records.
+export function useCollection<T extends { id: string }>(path: string) {
+  return useResource<T[]>(path + "?page=1&pageSize=100", true, false, true);
 }
 export function useAction() {
   const [busy, setBusy] = useState(false),

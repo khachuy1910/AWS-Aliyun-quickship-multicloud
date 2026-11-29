@@ -11,15 +11,11 @@ export function DriverAvailabilityToggle({
       className="driver-status-pill"
       data-ready={ready}
       aria-pressed={ready}
-      title={
-        ready
-          ? "Đang sẵn sàng nhận đơn (nhấn để tạm ngưng trên phiên hiện tại)"
-          : "Đang tạm ngưng nhận đơn (nhấn để bật lại sẵn sàng)"
-      }
+      title="Ghi chú cá nhân trong phiên này. Điều phối vẫn có thể phân công đơn."
       onClick={onToggle}
     >
       <span className="status-dot" aria-hidden="true" />
-      {ready ? "Sẵn sàng nhận đơn" : "Tạm ngưng nhận đơn"}
+      {ready ? "Sẵn sàng nhận đơn" : "Tạm ngưng nhận đơn"} · Cá nhân
     </button>
   );
 }

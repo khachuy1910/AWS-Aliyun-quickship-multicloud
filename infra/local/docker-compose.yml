@@ -68,6 +68,8 @@ services:
       DB_NAME: ${DB_NAME:-quickship}
       DB_USER: ${DB_USER:-quickship}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
+      DOCUMENT_SERVICE_URL: ${DOCUMENT_SERVICE_URL:-http://document-service:4000/internal/v1/documents}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_FROM: ${SMTP_FROM:-}
@@ -109,7 +111,7 @@ services:
       DB_USER: ${DB_USER:-quickship}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
-      DOCUMENT_SERVICE_URL: ${DOCUMENT_SERVICE_URL:-http://document-service:4000}
+      DOCUMENT_SERVICE_URL: ${DOCUMENT_SERVICE_URL:-http://document-service:4000/internal/v1/documents}
 
   web:
     image: quickship-web:local

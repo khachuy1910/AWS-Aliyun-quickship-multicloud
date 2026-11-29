@@ -1,3 +1,6 @@
+import { resolve } from 'node:path';
+import { validLocalDownload } from '../../common/local-download.js';
+import { AppError } from '../../common/errors.js';
 import { Router } from 'express';
 import { ordersController } from './orders.controller.js';
 import {
@@ -7,7 +10,7 @@ import {
 } from './orders.schema.js';
 import { validateBody, validateParams } from '../../middleware/validate.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
-import { idempotencyMiddleware } from '../../common/idempotency.js';
+import { z } from 'zod/v3';
 
 const router = Router();
 
@@ -25,7 +28,6 @@ router.post(
   '/',
   requireAuth,
   requireRole('SENDER'),
-  idempotencyMiddleware(),
   validateBody(CreateOrderRequestSchema),
   (req, res, next) => ordersController.createOrder(req, res, next)
 );
@@ -62,6 +64,7 @@ router.post<{ orderId: string }>(
   requireAuth,
   requireRole('SENDER', 'DISPATCHER', 'ADMIN'),
   validateParams(OrderIdParamSchema),
+  validateBody(z.object({ reason: z.string().trim().min(1).max(500) }).strict()),
   (req, res, next) => ordersController.cancelOrder(req, res, next)
 );
 
@@ -86,5 +89,14 @@ router.get<{ orderId: string }>('/:orderId/document/download', requireAuth,
   requireRole('SENDER', 'DRIVER', 'DISPATCHER', 'ADMIN'), validateParams(OrderIdParamSchema),
   (req, res, next) => ordersController.downloadDocument(req, res, next)
 );
+
+router.get('/:orderId/document/file/:jobId', async (req, res, next) => {
+  const { orderId, jobId } = z.object({ orderId: z.string().uuid(), jobId: z.string().uuid() }).parse(req.params);
+  if (!validLocalDownload(req.baseUrl + req.path, Number(req.query.expires), String(req.query.token || ''))) throw AppError.notFound();
+  const file = resolve(process.env.LOCAL_STORAGE_DIR || './data/storage', 'documents', orderId, jobId + '.pdf');
+  res.set('Cache-Control', 'private, no-store').download(file, 'QuickShip-' + orderId + '.pdf', err => {
+    if (err) next(AppError.notFound('Không tìm thấy phiếu gửi hàng.'));
+  });
+});
 
 export const ordersRouter = router;
