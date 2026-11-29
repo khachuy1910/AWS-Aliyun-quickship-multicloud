@@ -234,7 +234,8 @@ export async function runSeeds(connection, bcryptModule) {
         current_driver_id = VALUES(current_driver_id),
         updated_at = VALUES(updated_at);
     `, [
-      item.id, item.code, item.senderId, item.driverId,
+      // Đơn kết thúc không còn assignment active → current_driver_id NULL (docs/04-data.md).
+      item.id, item.code, item.senderId, ['DELIVERED', 'RETURNED', 'CANCELLED'].includes(item.status) ? null : item.driverId,
       item.recipientName, item.deliveryAddress,
       item.weight, fee, item.status, now, now
     ]);
@@ -283,31 +284,45 @@ export async function runSeeds(connection, bcryptModule) {
     }
   }
 
-  // 3. Fixtures for Handover (Order #10: Open Incident + Pending Handover)
-  const incidentOrderId = '20000000-0000-0000-0000-000000000010';
-  const incidentId = '30000000-0000-0000-0000-000000000001';
-  await connection.query(`
-    INSERT INTO incidents (id, order_id, reported_by, reason, status, created_at)
-    VALUES (?, ?, ?, 'Hỏng xe giữa đường Cộng Hòa', 'OPEN', ?)
-    ON DUPLICATE KEY UPDATE status = VALUES(status);
-  `, [incidentId, incidentOrderId, SEED_USERS.DRIVER_1.id, now]);
+  // 3. Fixtures sự cố/bàn giao (P4, QS-11), cùng nội dung với seeds/0001_seed_dev.sql mục 4.
+  // Không seed handover PENDING: mã 6 số chỉ hiển thị một lần khi tạo, demo tạo trực tiếp qua UI.
+  // code_hash là bcrypt của chuỗi ngẫu nhiên đã bỏ; các handover dưới đây đều đã kết thúc.
+  const minutesAgo = (m) => new Date(now.getTime() - m * 60 * 1000);
+  const deadCodeHash = '$2b$10$trXbD0aPZqfjNdXYRL2BAuIrLSZaxJmTtf97879Sv8A2UGF7zRARi';
+  const incidents = [
+    ['30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000010', 'Xe bị thủng lốp và hỏng nhông xích trên đường Điện Biên Phủ', 'OPEN', minutesAgo(40), null],
+    ['30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000009', 'Xe chết máy trên đường Trường Chinh', 'OPEN', minutesAgo(10), null],
+    ['30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000011', 'Xe hỏng phanh, cần người giao thay', 'RESOLVED', minutesAgo(120), minutesAgo(100)],
+  ];
+  for (const [id, orderId, reason, status, createdAt, resolvedAt] of incidents) {
+    await connection.query(`
+      INSERT INTO incidents (id, order_id, reported_by, reason, status, created_at, resolved_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE status = VALUES(status), resolved_at = VALUES(resolved_at);
+    `, [id, orderId, SEED_USERS.DRIVER_1.id, reason, status, createdAt, resolvedAt]);
+  }
 
-  const handoverId = '40000000-0000-0000-0000-000000000001';
-  // 6-digit code '123456' hash
-  const codeHash = '$2b$12$7kP.0G1aG1eMockHandoverCodeHash123456Cost12.';
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins expiry
+  // Đơn #11 đã bàn giao driver1 → driver2: assignment cũ của driver1 đã đóng.
   await connection.query(`
-    INSERT INTO handovers (
-      id, order_id, incident_id, from_driver_id, to_driver_id, created_by,
-      code_hash, failed_attempts, status, expires_at, created_at
-    ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, 0, 'PENDING', ?, ?
-    ) ON DUPLICATE KEY UPDATE status = VALUES(status);
-  `, [
-    handoverId, incidentOrderId, incidentId,
-    SEED_USERS.DRIVER_1.id, SEED_USERS.DRIVER_3.id, SEED_USERS.DISPATCHER.id,
-    codeHash, expiresAt, now
-  ]);
+    INSERT INTO assignments (id, order_id, driver_id, assigned_by, assigned_at, ended_at, end_reason)
+    VALUES ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000011', ?, ?, ?, ?, 'HANDOVER')
+    ON DUPLICATE KEY UPDATE ended_at = VALUES(ended_at), end_reason = VALUES(end_reason);
+  `, [SEED_USERS.DRIVER_1.id, SEED_USERS.DISPATCHER.id, minutesAgo(180), minutesAgo(100)]);
+
+  const handovers = [
+    ['40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000001', SEED_USERS.DRIVER_3.id, 'EXPIRED', minutesAgo(15), minutesAgo(30), null],
+    ['40000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000003', SEED_USERS.DRIVER_2.id, 'CONFIRMED', minutesAgo(95), minutesAgo(110), minutesAgo(100)],
+  ];
+  for (const [id, orderId, incidentId, toDriverId, status, expiresAt, createdAt, confirmedAt] of handovers) {
+    await connection.query(`
+      INSERT INTO handovers (
+        id, order_id, incident_id, from_driver_id, to_driver_id, created_by,
+        code_hash, failed_attempts, status, expires_at, created_at, confirmed_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE status = VALUES(status), expires_at = VALUES(expires_at), confirmed_at = VALUES(confirmed_at);
+    `, [id, orderId, incidentId, SEED_USERS.DRIVER_1.id, toDriverId, SEED_USERS.DISPATCHER.id,
+        deadCodeHash, status, expiresAt, createdAt, confirmedAt]);
+  }
 
   console.log('[P3 Seed Runner] Database seeding completed successfully.');
 }

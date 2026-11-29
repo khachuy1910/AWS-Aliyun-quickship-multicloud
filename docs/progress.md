@@ -10,10 +10,10 @@ Chưa bootstrap ứng dụng, chưa triển khai cloud, chưa có test ứng d�
 | QS-05 | IN_PROGRESS | P3 | local | Đã tạo modules orders (quote, create, list, detail, cancel), public tracking projection, document worker polling & mock fallback |
 | QS-06 | IN_PROGRESS | P6 (An) + P5 | feat/p6-qs06-aws-infra | Đã dựng cấu hình infra/aws/ và kiểm tra khô build image local; chưa tạo EC2 (chờ duyệt chi phí + QS-04/QS-05) |
 | QS-07 | IN_REVIEW | P1 (NKH) | P1-NKH | Đã thử bằng Edge và MySQL 8.4 cục bộ từ đăng ký đến tạo đơn, tìm tên có dấu, chia sẻ và tra cứu khi đăng xuất tại 390 px. Ba bài Playwright người gửi qua ở 360 px với fixture. Chờ review và nghiệm thu cloud. Nền hải đăng và sóng biển đã kiểm tra trên Edge ở 360 và 1280 px. Đã kiểm tra logo về trang chủ, tra cứu và trở lại workspace với cả bốn vai trò trên Edge. Đã kiểm tra trên Edge ở 1300 và 360 px: điều phối và tra cứu hiển thị tranh toàn màn hình, tắt spotlight riêng cho hai nhóm URL này. |
-| QS-08 | IN_PROGRESS | P4 | feat/p4-qs08-delivery | Xong state machine, schema, service/SQL và integration test MySQL (xem docs/evidence/P4.md). Chờ P3 (QS-02/05) cho route, idempotency, transaction; chờ chốt event_type |
+| QS-08 | IN_REVIEW | P4 | feat/p4-qs08-qs11 | State machine, service/SQL, route HTTP 8 action + GET /drivers, idempotency trong transaction, log nghiệp vụ; test HTTP + service trên MySQL thật (xem docs/evidence/P4.md). Chờ review P3 (app.ts, common/, timeline/tracking, seed) và P2 thử UI thật; chờ chốt event_type |
 | QS-09 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-10 | IN_REVIEW | P2 | feat/p2-qs10-qs12-ops | UI tài xế/điều phối M0 đã nối chuẩn OpenAPI và pass Playwright 360px (mock); xem docs/evidence/P2.md, chờ tích hợp thật QS-02/05/08/09 và review P1+P4 Nền cảng và sóng biển đã kiểm tra trên Edge ở 360 và 1280 px. |
-| QS-11 | TODO | Theo backlog | — | Chưa bắt đầu |
+| QS-11 | IN_REVIEW | P4 | feat/p4-qs08-qs11 | Incident + handover tạo/xác nhận/hủy/list, mã 6 số bcrypt, response idempotency mã hóa AES-256-GCM, sai mã commit + khóa sau 5 lần; T13–T15 PASS qua HTTP trên MySQL thật (xem docs/evidence/P4.md). Demo trên seed cần fix/p3-migrate-seed (P3); chờ P2 thử UI thật |
 | QS-12 | IN_REVIEW | P2 | feat/p2-qs10-qs12-ops | UI sự cố/bàn giao 2 tài xế M1 đã nối chuẩn OpenAPI và pass Playwright (mock); xem docs/evidence/P2.md, chờ backend QS-11 (P4) và review |
 | QS-13 | TODO | Theo backlog | — | Chưa bắt đầu |
 | QS-14 | TODO | Theo backlog | — | Chưa bắt đầu |

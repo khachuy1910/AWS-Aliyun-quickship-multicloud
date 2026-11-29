@@ -72,6 +72,10 @@ describe("QS-08 schemas — path orderId", () => {
   it("nhận UUID, từ chối id khác", () => {
     expect(OrderIdParamsSchema.safeParse({ orderId: UUID }).success).toBe(true);
     expect(OrderIdParamsSchema.safeParse({ orderId: "123" }).success).toBe(false);
+    // ID seed không mang version RFC 4122 vẫn phải hợp lệ (giống validator zod v3 của P3).
+    expect(OrderIdParamsSchema.safeParse({ orderId: "20000000-0000-0000-0000-000000000010" }).success).toBe(true);
+    expect(AssignRequestSchema.safeParse({ driverId: "10000000-0000-0000-0000-000000000005" }).success).toBe(true);
+    expect(DeliverRequestSchema.safeParse({ proofId: "20000000-0000-0000-0000-00000000001g" }).success).toBe(false);
   });
 });
 

@@ -5,71 +5,17 @@
  * Mỗi lần chạy tạo database riêng từ contracts/schema.sql rồi xóa. Không có TEST_MYSQL_URL thì cả
  * file bị SKIP (báo skipped, không báo pass).
  */
-import { randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
+import { randomUUID } from "node:crypto";
+import type { Pool, RowDataPacket } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { OPENAPI, contractErrors, type Schema } from "../../../test/support/openapi-contract.js";
+import { createTestDb, type TestDb } from "../../../test/support/test-db.js";
 import { listActiveDrivers } from "../assignments/drivers.service.js";
 import { DeliveryError } from "./delivery-error.js";
 import { applyDeliveryAction, type Actor, type DeliveryActionInput } from "./delivery.service.js";
 import type { OrderStatus, UserRole } from "./state-machine.js";
 
 const MYSQL_URL = process.env.TEST_MYSQL_URL;
-const SCHEMA_SQL = readFileSync(new URL("../../../../../contracts/schema.sql", import.meta.url), "utf8");
-
-// ---------- Kiểm tra response theo contracts/openapi.json (docs/10-test-plan.md) ----------
-// Bộ kiểm tra tối thiểu cho các keyword mà schema Order/User/PageMeta dùng; không thêm dependency mới.
-type Schema = Record<string, unknown>;
-const OPENAPI = JSON.parse(
-  readFileSync(new URL("../../../../../contracts/openapi.json", import.meta.url), "utf8")
-) as { components: { schemas: Record<string, Schema> }; paths: Record<string, Record<string, Schema>> };
-
-const FORMATS: Record<string, RegExp> = {
-  uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-  "date-time": /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/,
-  email: /^[^@\s]+@[^@\s]+$/
-};
-
-function contractErrors(value: unknown, schema: Schema, path = "$"): string[] {
-  if (typeof schema.$ref === "string") {
-    return contractErrors(value, OPENAPI.components.schemas[schema.$ref.split("/").pop() as string], path);
-  }
-  if (value === null) return schema.nullable === true ? [] : [`${path}: null không được phép`];
-  const errs: string[] = [];
-  const type = schema.type as string | undefined;
-  const actual = Array.isArray(value) ? "array" : Number.isInteger(value) ? "integer" : typeof value;
-  if (type && !(type === actual || (type === "number" && actual === "integer"))) {
-    return [`${path}: cần ${type}, nhận ${actual}`];
-  }
-  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) errs.push(`${path}: ngoài enum`);
-  if (typeof value === "string") {
-    const len = Array.from(value).length;
-    if (typeof schema.minLength === "number" && len < schema.minLength) errs.push(`${path}: ngắn hơn minLength`);
-    if (typeof schema.maxLength === "number" && len > schema.maxLength) errs.push(`${path}: dài hơn maxLength`);
-    if (typeof schema.pattern === "string" && !new RegExp(schema.pattern).test(value)) errs.push(`${path}: sai pattern`);
-    const fmt = FORMATS[schema.format as string];
-    if (fmt && !fmt.test(value)) errs.push(`${path}: sai format ${String(schema.format)}`);
-  }
-  if (typeof value === "number") {
-    if (typeof schema.minimum === "number" && value < schema.minimum) errs.push(`${path}: nhỏ hơn minimum`);
-    if (typeof schema.maximum === "number" && value > schema.maximum) errs.push(`${path}: lớn hơn maximum`);
-  }
-  if (Array.isArray(value) && schema.items) {
-    value.forEach((item, i) => errs.push(...contractErrors(item, schema.items as Schema, `${path}[${i}]`)));
-  }
-  if (actual === "object") {
-    const obj = value as Record<string, unknown>;
-    const props = (schema.properties ?? {}) as Record<string, Schema>;
-    for (const key of (schema.required ?? []) as string[]) {
-      if (!(key in obj)) errs.push(`${path}.${key}: thiếu field bắt buộc`);
-    }
-    for (const [key, v] of Object.entries(obj)) {
-      if (key in props) errs.push(...contractErrors(v, props[key], `${path}.${key}`));
-      else if (schema.additionalProperties === false) errs.push(`${path}.${key}: field ngoài contract`);
-    }
-  }
-  return errs;
-}
 
 const ORDER_SCHEMA: Schema = { $ref: "#/components/schemas/Order" };
 const DRIVERS_200_SCHEMA = (
@@ -91,65 +37,27 @@ describe("bộ kiểm tra contract (tự kiểm)", () => {
 });
 
 describe.skipIf(!MYSQL_URL)("QS-08 delivery service — MySQL thật", () => {
-  const dbName = `qs_p4_test_${randomBytes(4).toString("hex")}`;
-  let admin: mysql.Connection;
+  let t: TestDb;
   let pool: Pool;
 
   beforeAll(async () => {
-    admin = await mysql.createConnection({ uri: MYSQL_URL, multipleStatements: true });
-    await admin.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4`);
-    await admin.query(`USE \`${dbName}\`; ${SCHEMA_SQL}`);
-    pool = mysql.createPool({ uri: MYSQL_URL, database: dbName, timezone: "Z", connectionLimit: 10 });
+    t = await createTestDb(MYSQL_URL as string, "qs_p4_test");
+    pool = t.db;
   }, 60_000);
 
   afterAll(async () => {
-    await pool?.end();
-    await admin?.query(`DROP DATABASE IF EXISTS \`${dbName}\``);
-    await admin?.end();
+    await t?.close();
   });
 
-  // ---------- fixtures (dữ liệu giả) ----------
-  let seq = 0;
-  async function createUser(role: UserRole, isActive = true): Promise<Actor> {
-    const id = randomUUID();
-    seq += 1;
-    await pool.query(
-      "INSERT INTO users (id, email, password_hash, display_name, role, is_active, created_at, updated_at) " +
-        "VALUES (?, ?, 'not-a-real-hash', ?, ?, ?, ?, ?)",
-      [id, `${role.toLowerCase()}${seq}-${id.slice(0, 8)}@example.test`, `${role} ${seq}`, role, isActive, new Date(), new Date()]
-    );
-    return { id, role };
-  }
-
+  // ---------- fixtures (dữ liệu giả), dùng helper chung test/support/test-db.ts ----------
+  const createUser = (role: UserRole, isActive = true): Promise<Actor> => t.createUser(role, isActive);
   /** Tạo đơn ở trạng thái bất kỳ; có driver thì tạo assignment active tương ứng (giữ bất biến). */
-  async function createOrder(sender: Actor, status: OrderStatus = "PENDING", driver?: Actor): Promise<string> {
-    const id = randomUUID();
-    const now = new Date();
-    await pool.query(
-      "INSERT INTO orders (id, tracking_code, sender_id, current_driver_id, pickup_contact_name, pickup_phone, " +
-        "pickup_address, recipient_name, recipient_phone, delivery_address, weight_gram, fee_vnd, note, status, " +
-        "version, created_at, updated_at) VALUES (?, ?, ?, ?, 'Người gửi giả', '0900000000', 'Địa chỉ giả 1', " +
-        "'Người nhận giả', '0911111111', 'Địa chỉ giả 2', 1200, 25000, NULL, ?, 1, ?, ?)",
-      [id, randomBytes(16).toString("base64url"), sender.id, driver?.id ?? null, status, now, now]
-    );
-    if (driver) {
-      await pool.query(
-        "INSERT INTO assignments (id, order_id, driver_id, assigned_by, assigned_at) VALUES (?, ?, ?, ?, ?)",
-        [randomUUID(), id, driver.id, dispatcher.id, now]
-      );
-    }
-    return id;
-  }
-
-  async function createProof(orderId: string, uploader: Actor): Promise<string> {
-    const id = randomUUID();
-    await pool.query(
-      "INSERT INTO delivery_proofs (id, order_id, uploaded_by, object_key, mime_type, size_bytes, sha256, created_at) " +
-        "VALUES (?, ?, ?, ?, 'image/jpeg', 1000, ?, ?)",
-      [id, orderId, uploader.id, `proofs/${orderId}/${id}.jpg`, "a".repeat(64), new Date()]
-    );
-    return id;
-  }
+  const createOrder = (sender: Actor, status: OrderStatus = "PENDING", driver?: Actor): Promise<string> =>
+    t.createOrder(sender, { status, driver, assignedBy: dispatcher });
+  const createProof = (orderId: string, uploader: Actor): Promise<string> => t.createProof(orderId, uploader);
+  const snapshot = (orderId: string) => t.orderState(orderId);
+  /** Bất biến docs/04-data.md: tối đa một assignment active và khớp current_driver_id. */
+  const expectInvariant = (orderId: string) => t.expectInvariant(orderId);
 
   /** Chạy service trong transaction như helper của P3 sẽ làm: lỗi thì rollback. */
   async function run(actor: Actor, orderId: string, input: DeliveryActionInput) {
@@ -169,35 +77,6 @@ describe.skipIf(!MYSQL_URL)("QS-08 delivery service — MySQL thật", () => {
     } finally {
       conn.release();
     }
-  }
-
-  async function snapshot(orderId: string) {
-    const [[order]] = await pool.query<RowDataPacket[]>(
-      "SELECT status, current_driver_id, version FROM orders WHERE id = ?",
-      [orderId]
-    );
-    const [active] = await pool.query<RowDataPacket[]>(
-      "SELECT driver_id FROM assignments WHERE order_id = ? AND ended_at IS NULL",
-      [orderId]
-    );
-    const [[{ n: events }]] = await pool.query<RowDataPacket[]>(
-      "SELECT COUNT(*) AS n FROM tracking_events WHERE order_id = ?",
-      [orderId]
-    );
-    return {
-      status: order.status as OrderStatus,
-      currentDriverId: order.current_driver_id as string | null,
-      version: Number(order.version),
-      activeDrivers: active.map((r) => r.driver_id as string),
-      events: Number(events)
-    };
-  }
-
-  /** Bất biến docs/04-data.md: tối đa một assignment active và khớp current_driver_id. */
-  async function expectInvariant(orderId: string) {
-    const s = await snapshot(orderId);
-    expect(s.activeDrivers.length).toBeLessThanOrEqual(1);
-    expect(s.activeDrivers[0] ?? null).toBe(s.currentDriverId);
   }
 
   const errorWith = (code: string, reason?: string) =>
@@ -493,9 +372,8 @@ describe.skipIf(!MYSQL_URL)("QS-08 delivery service — MySQL thật", () => {
 
   // ---------- GET /drivers ----------
   it("listActiveDrivers: chỉ DRIVER active, có phân trang và total", async () => {
-    const isolatedDb = `${dbName}_drivers`;
-    await admin.query(`CREATE DATABASE \`${isolatedDb}\`; USE \`${isolatedDb}\`; ${SCHEMA_SQL}`);
-    const p = mysql.createPool({ uri: MYSQL_URL, database: isolatedDb, timezone: "Z" });
+    const isolated = await createTestDb(MYSQL_URL as string, "qs_p4_drivers");
+    const p = isolated.db;
     try {
       const insert = (role: UserRole, active: boolean, i: number) =>
         p.query(
@@ -515,8 +393,7 @@ describe.skipIf(!MYSQL_URL)("QS-08 delivery service — MySQL thật", () => {
       const page2 = await listActiveDrivers(p, { page: 2, pageSize: 2 });
       expect(page2.data.map((d) => d.email)).toEqual(["u0@example.test"]);
     } finally {
-      await p.end();
-      await admin.query(`DROP DATABASE IF EXISTS \`${isolatedDb}\``);
+      await isolated.close();
     }
   });
 });

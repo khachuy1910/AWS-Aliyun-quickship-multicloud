@@ -5,6 +5,10 @@ import { authRouter } from "./modules/auth/auth.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
 import { ordersRouter } from "./modules/orders/orders.routes.js";
 import { trackingRouter } from "./modules/tracking/tracking.routes.js";
+import { deliveryRouter } from "./modules/delivery/delivery.routes.js";
+import { driversRouter } from "./modules/assignments/drivers.routes.js";
+import { incidentsRouter } from "./modules/incidents/incidents.routes.js";
+import { handoversRouter } from "./modules/handovers/handovers.routes.js";
 import { errorHandlerMiddleware } from "./middleware/error-handler.js";
 import { pool } from "./database/pool.js";
 
@@ -81,6 +85,12 @@ export function createApiApp({ checkDbReady, corsOrigin }: ApiAppOptions): Expre
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/orders", ordersRouter);
+  // QS-08 (P4): assign/reassign/pickup/start-delivery/deliver/fail-delivery/retry-delivery/return
+  app.use("/api/v1/orders", deliveryRouter);
+  app.use("/api/v1/drivers", driversRouter);
+  // QS-11 (P4): /orders/:orderId/incidents, /incidents, /handovers...
+  app.use("/api/v1", incidentsRouter);
+  app.use("/api/v1", handoversRouter);
   app.use("/api/v1/tracking", trackingRouter);
   app.use(errorHandlerMiddleware);
   app.use((_req, res) => {
